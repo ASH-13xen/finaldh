@@ -21,6 +21,7 @@ import toppersCopyRoutes from './routes/toppersCopyRoutes.js';
 import studyRoutes from './routes/studyRoutes.js';
 import economyRoutes from './routes/economyRoutes.js';
 import syllabusRoutes from './routes/syllabusRoutes.js';
+import tdhRoutes from './routes/tdhRoutes.js';
 
 dotenv.config();
 
@@ -94,6 +95,7 @@ app.use('/api/toppers-copy', toppersCopyRoutes);
 app.use('/api/study', studyRoutes);
 app.use('/api/economy', economyRoutes);
 app.use('/api/syllabus', syllabusRoutes);
+app.use('/api/tdh', tdhRoutes);
 
 // Global Error Handler Middleware
 app.use((err, req, res, next) => {

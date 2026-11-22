@@ -8,7 +8,7 @@ import zlib from 'zlib';
 //
 // A file with no numbered headings uses its top heading level as the chapters instead.
 
-const readZipEntry = (buf, name) => {
+export const readZipEntry = (buf, name) => {
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i -= 1) {
     if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
@@ -36,7 +36,7 @@ const readZipEntry = (buf, name) => {
   throw new Error('Not a Word (.docx) file');
 };
 
-const decode = (s) => s
+export const decode = (s) => s
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
   .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
   .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
