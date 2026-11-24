@@ -77,6 +77,12 @@ const shapeStudent = (q, attempt) => ({
   lines: q.lines,
   options: q.options,
   hasResearch: q.research.length > 0,
+  // Counts only (no content) so the locked teaser can say what the TDH Research holds.
+  teaser: {
+    research: q.research.length,
+    note: (q.note || []).length,
+    practice: (q.practice || []).filter((p) => p.status === 'approved').length,
+  },
   attempt: attempt ? { picked: attempt.picked, correct: attempt.correct } : null,
   ...(attempt ? { reveal: reveal(q) } : {}),
 });
