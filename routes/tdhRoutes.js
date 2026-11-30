@@ -2,7 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import { authenticateToken } from '../middlewares/authMiddleware.js';
 import {
-  overview, sectionQuestions, answer, resetAttempts,
+  overview, sectionQuestions, sectionResearch, answer, resetAttempts,
   adminSets, adminCreateSet, adminUploadFiles, adminUpdateSet, adminDeleteSet,
   adminQuestions, adminUpdateQuestion,
   adminRunPractice, adminStopPractice, adminApproveAll,
@@ -27,6 +27,7 @@ router.use(authenticateToken);
 
 router.get('/', overview);
 router.get('/sets/:id/sections/:num', sectionQuestions);
+router.get('/sets/:id/sections/:num/research', sectionResearch);
 router.post('/questions/:id/answer', answer);
 router.delete('/sets/:id/attempts', resetAttempts);
 

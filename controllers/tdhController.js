@@ -167,6 +167,38 @@ export const sectionQuestions = async (req, res) => {
   }
 };
 
+// GET /sets/:id/sections/:num/research
+// The "TDH Research" box of a topic: every question's research, insight and approved
+// practice MCQs, readable without attempting the PYQ. The PYQ's own answer stays out.
+export const sectionResearch = async (req, res) => {
+  try {
+    const { set } = await loadSet(req, req.params.id);
+    const number = Number(req.params.num);
+    const section = set.sections.find((s) => s.number === number);
+    if (!section) return res.status(404).json({ error: 'Section not found' });
+    const questions = await TdhQuestion.find({ set: set._id, section: number, hidden: false }).sort({ n: 1 }).lean();
+    const items = questions
+      .map((q, i) => ({
+        _id: q._id,
+        position: i + 1,
+        ref: q.ref,
+        year: q.year,
+        examSource: q.examSource,
+        type: q.type,
+        questionText: q.questionText,
+        lines: q.lines,
+        title: q.title,
+        research: q.research,
+        note: q.note || [],
+        practice: (q.practice || []).filter((p) => p.status === 'approved').map(shapePractice),
+      }))
+      .filter((x) => x.research.length || x.note.length || x.practice.length);
+    res.json({ set: { _id: set._id, subject: set.subject, title: set.title }, section, total: questions.length, items });
+  } catch (err) {
+    fail(res, err, 'Failed to load the TDH Research');
+  }
+};
+
 // POST /questions/:id/answer { key }
 export const answer = async (req, res) => {
   try {
