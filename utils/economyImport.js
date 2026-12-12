@@ -7,13 +7,42 @@
 
 import EconomyTopic, { SOURCES } from '../models/EconomyTopic.js';
 import EconomyTheme from '../models/EconomyTheme.js';
-import { ECONOMY_THEMES, chapterForTopic } from './economyThemes.js';
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { r2Client } from '../config/r2.js';
+import { getSubject } from './masterSubjects.js';
+
+export const imageStorageKey = (subject, key) => `master-images/${subject}/${key}`;
+
+// Upload the parser's cropped images (images[].file in `dir`) to storage and give each its key
+// (content hash, so re-running uploads nothing new). Mutates `parsed`; returns { uploaded, reused, missing }.
+export const uploadParsedImages = async (parsed, dir, subject) => {
+  const report = { uploaded: 0, reused: 0, missing: [] };
+  for (const t of parsed?.topics || []) {
+    for (const im of t.images || []) {
+      if (im.key || !im.file) continue;
+      const file = path.join(dir, path.basename(im.file));
+      if (!fs.existsSync(file)) { report.missing.push(im.file); continue; }
+      const bytes = fs.readFileSync(file);
+      im.key = `${crypto.createHash('sha1').update(bytes).digest('hex')}.png`;
+      const Key = imageStorageKey(subject, im.key);
+      const exists = await r2Client.send(new HeadObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key })).then(() => true, () => false);
+      if (exists) { report.reused++; continue; }
+      await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key, Body: bytes, ContentType: 'image/png', CacheControl: 'private, max-age=31536000, immutable' }));
+      report.uploaded++;
+    }
+  }
+  return report;
+};
 
 const MAX_TOPICS = 5000;
 const clip = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
-export const importKeyOf = (t) =>
-  [t.source, (t.sourceTheme || '').toLowerCase(), t.number ?? '', (t.title || '').toLowerCase()]
+// Economy keys predate the hub and stay unprefixed; other subjects' keys start with the subject.
+export const importKeyOf = (t, subject = 'economy') =>
+  [...(subject === 'economy' ? [] : [subject, t.testRef || '']), t.source, (t.sourceTheme || '').toLowerCase(), t.number ?? '', (t.title || '').toLowerCase()]
     .join('|').replace(/\s+/g, ' ').slice(0, 400);
 
 const cleanSpan = (s) => {
@@ -34,13 +63,26 @@ const cleanBlocks = (blocks) => (Array.isArray(blocks) ? blocks : [])
   }))
   .filter((b) => b.spans.length);
 
+// Images keep only entries that already have a storage key: the CLI importer uploads the parser's
+// cropped files first (uploadParsedImages) and fills the keys in.
+export const IMAGE_KEY_RE = /^[a-f0-9]{40}\.png$/;
+const cleanImages = (images) => (Array.isArray(images) ? images : [])
+  .filter((im) => IMAGE_KEY_RE.test(im?.key || ''))
+  .slice(0, 30)
+  .map((im) => ({ key: im.key, w: Math.max(0, Number(im.w) || 0), h: Math.max(0, Number(im.h) || 0), at: Math.max(0, parseInt(im.at, 10) || 0) }));
+
 // Validates + normalises; returns { topics, errors }.
-export const normaliseParsed = (parsed) => {
+export const normaliseParsed = (parsed, subjectKey = 'economy') => {
   const errors = [];
+  const subject = getSubject(subjectKey);
+  if (!subject) return { topics: [], errors: [`Unknown subject "${subjectKey}"`] };
+  if (parsed?.subject && parsed.subject !== subject.key) {
+    return { topics: [], errors: [`This file was parsed for "${parsed.subject}", not "${subject.key}"`] };
+  }
   const rows = Array.isArray(parsed?.topics) ? parsed.topics : null;
   if (!rows) return { topics: [], errors: ['JSON has no "topics" array — is this parse_economy_master.mjs output?'] };
   if (rows.length > MAX_TOPICS) return { topics: [], errors: [`Too many topics (${rows.length})`] };
-  const themeKeys = new Set(ECONOMY_THEMES.map((t) => t.key));
+  const themeKeys = new Set(subject.themes.map((t) => t.key));
   const topics = [];
   const seen = new Set();
   rows.forEach((t, i) => {
@@ -48,7 +90,7 @@ export const normaliseParsed = (parsed) => {
     if (!title) return errors.push(`#${i}: missing title`);
     if (!SOURCES.includes(t.source)) return errors.push(`#${i} "${title}": bad source "${t.source}"`);
     // Older parse files carry the previous theme keys, so the chapter is always worked out here.
-    const themeKey = chapterForTopic({ title, sourceTheme: t.sourceTheme }) || t.themeKey;
+    const themeKey = subject.themeForTopic({ title, sourceTheme: t.sourceTheme }) || t.themeKey;
     if (!themeKeys.has(themeKey)) return errors.push(`#${i} "${title}": unknown theme "${t.themeKey}"`);
     const doc = {
       themeKey,
@@ -59,11 +101,17 @@ export const normaliseParsed = (parsed) => {
       order: i,
       pages: (Array.isArray(t.pages) ? t.pages : []).filter(Number.isInteger).slice(0, 20),
       blocks: cleanBlocks(t.blocks),
+      // a file whose images were never uploaded (no keys) leaves the stored images alone
+      ...(Array.isArray(t.images) && t.images.some((im) => !im?.key) ? {} : { images: cleanImages(t.images) }),
       pyqTags: (Array.isArray(t.pyqTags) ? t.pyqTags : []).map((x) => clip(x, 60)).filter(Boolean).slice(0, 20),
+      ...(subject.key === 'economy' ? {} : {
+        testRef: clip(t.testRef, 20) || null,
+        answer: /^[A-D]$/.test(t.answer) ? t.answer : null,
+      }),
     };
-    let key = importKeyOf(doc);
+    let key = importKeyOf(doc, subject.key);
     // the same heading can legitimately repeat inside one part; disambiguate by occurrence
-    for (let n = 2; seen.has(key); n++) key = `${importKeyOf(doc)}#${n}`;
+    for (let n = 2; seen.has(key); n++) key = `${importKeyOf(doc, subject.key)}#${n}`;
     seen.add(key);
     doc.importKey = key;
     topics.push(doc);
@@ -71,11 +119,12 @@ export const normaliseParsed = (parsed) => {
   return { topics, errors };
 };
 
-export const seedThemes = async () => {
-  await EconomyTheme.bulkWrite(ECONOMY_THEMES.map((t) => ({
+export const seedThemes = async (subjectKey = 'economy') => {
+  const subject = getSubject(subjectKey);
+  await EconomyTheme.bulkWrite(subject.themes.map((t) => ({
     updateOne: {
       filter: { key: t.key },
-      update: { $setOnInsert: { key: t.key, title: t.title, order: t.order } },
+      update: { $setOnInsert: { key: t.key, title: t.title, order: t.order, subject: subject.key } },
       upsert: true,
     },
   })));
@@ -84,9 +133,12 @@ export const seedThemes = async () => {
 // mode 'merge' (default): upsert, leave topics missing from this parse alone.
 // mode 'replace': additionally hide topics that are no longer in the parse (never deletes —
 // students may have notes on them).
-export const importParsed = async (parsed, { mode = 'merge', overwriteEdited = false, dryRun = false } = {}) => {
-  const { topics, errors } = normaliseParsed(parsed);
-  const existing = await EconomyTopic.find({}).select('importKey editedAt').lean();
+export const importParsed = async (parsed, { subject = 'economy', mode = 'merge', overwriteEdited = false, dryRun = false } = {}) => {
+  const { topics, errors } = normaliseParsed(parsed, subject);
+  if (!topics.length) return { parsed: 0, created: 0, updated: 0, keptEdited: 0, hidden: 0, errors };
+  // only this subject's topics: a replace must never hide another subject's
+  const themeKeys = getSubject(subject).themes.map((t) => t.key);
+  const existing = await EconomyTopic.find({ themeKey: { $in: themeKeys } }).select('importKey editedAt').lean();
   const byKey = new Map(existing.map((e) => [e.importKey, e]));
   const report = {
     parsed: topics.length,
@@ -101,7 +153,7 @@ export const importParsed = async (parsed, { mode = 'merge', overwriteEdited = f
   report.hidden = stale.length;
   if (dryRun || !topics.length) return report;
 
-  await seedThemes();
+  await seedThemes(subject);
   const ops = topics.map((t) => {
     const prev = byKey.get(t.importKey);
     const keepBody = prev?.editedAt && !overwriteEdited;

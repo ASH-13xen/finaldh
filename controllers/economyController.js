@@ -1,4 +1,8 @@
-// economyController.js — the Economy Master File module.
+// economyController.js — the Economy Master File module, and since the Master File hub every
+// other subject's Master File too (utils/masterSubjects.js). The same routes are mounted at
+// /api/economy (subject economy) and /api/master/:subject; the router puts the subject on
+// req.subject. Themes carry the subject; topics and progress are scoped through their theme keys.
+// The PYQ bank / placement / trends endpoints exist for Economy only.
 //
 // Student
 //   GET    /api/economy/themes                 theme cards + my progress + "continue" pointer
@@ -11,6 +15,7 @@
 //   POST   /api/economy/pyqs/:id/check         { key } → correct answer + explanation
 //   PUT    /api/economy/progress/:topicId      { status: read|revised|mastered|null }
 //   GET    /api/economy/source-page/:page      that one page of the source PDF (1-page PDF)
+//   GET    /api/economy/images/:key            a diagram of a topic (PNG; <img> sends ?token=)
 //
 // Admin (/api/economy/admin/…)
 //   GET    /status                             counts + source PDF info
@@ -42,12 +47,14 @@ import SiteFile from '../models/SiteFile.js';
 import QuizQuestion from '../models/QuizQuestion.js';
 import User from '../models/User.js';
 import { ECONOMY_THEMES } from '../utils/economyThemes.js';
-import { importParsed, seedThemes } from '../utils/economyImport.js';
+import { MASTER_SUBJECTS, getSubject, themeSubjectFilter } from '../utils/masterSubjects.js';
+import { importParsed, seedThemes, IMAGE_KEY_RE, imageStorageKey } from '../utils/economyImport.js';
 import { assertAiConfigured, getActiveModelLabel } from '../utils/aiProvider.js';
 import { draftTopicExtras, startThemeExtrasJob, stopThemeExtrasJob, getExtrasJobs } from '../utils/economyExtras.js';
 import { ECONOMY_PYQ_SUBJECT, startPyqTagJob, stopPyqTagJob, getPyqTagJob } from '../utils/economyPyqTagging.js';
 
-const SOURCE_PDF_KEY = 'economy-master-pdf';
+const subjectOf = (req) => getSubject(req.subject || 'economy');
+const themeKeysOf = (req) => subjectOf(req).themes.map((t) => t.key);
 const REVIEW_STEPS_DAYS = [1, 3, 7, 21];
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -70,9 +77,9 @@ const sendError = (res, err, label) => {
 };
 
 // Students see published themes; admins see everything (so they can preview before publishing).
-const visibleThemeKeys = async (userId) => {
+const visibleThemeKeys = async (userId, subject = 'economy') => {
   const admin = await isAdminUser(userId);
-  const themes = await EconomyTheme.find(admin ? {} : { isPublished: true }).sort({ order: 1 }).lean();
+  const themes = await EconomyTheme.find({ ...themeSubjectFilter(subject), ...(admin ? {} : { isPublished: true }) }).sort({ order: 1 }).lean();
   return { admin, themes };
 };
 
@@ -88,7 +95,10 @@ const shapeTopic = (t, { admin = false } = {}) => {
     title: t.title,
     pages: t.pages,
     blocks: t.blocks,
+    images: t.images || [],
     pyqTags: t.pyqTags,
+    testRef: t.testRef || null,
+    answer: t.answer || null,
     facts: showExtras ? t.facts : [],
     research: showExtras ? t.research : '',
     extrasStatus: admin ? t.extrasStatus : undefined,
@@ -130,7 +140,7 @@ const shapeProgress = (p) => ({
 // GET /themes
 export const listThemes = async (req, res) => {
   try {
-    const { admin, themes } = await visibleThemeKeys(req.userId);
+    const { admin, themes } = await visibleThemeKeys(req.userId, req.subject);
     const keys = themes.map((t) => t.key);
     const userId = new mongoose.Types.ObjectId(req.userId);
     const now = new Date();
@@ -208,10 +218,11 @@ const SECTION_CHAPTER = {
 // bank section when that maps cleanly (SECTION_CHAPTER), else unplaced.
 export const pyqStats = async (req, res) => {
   try {
-    const { themes } = await visibleThemeKeys(req.userId);
+    if (!subjectOf(req).hasPyqBank) return res.json({ total: 0, firstYear: null, lastYear: null, placedBy: {}, types: { conceptual: 0, factual: 0 }, chapters: [] });
+    const { themes } = await visibleThemeKeys(req.userId, req.subject);
     const visible = new Set(themes.map((t) => t.key));
     const qs = await QuizQuestion.find({ subject: ECONOMY_PYQ_SUBJECT })
-      .select('examSource syllabusTag econTopics sourceTopic topic').lean();
+      .select('examSource syllabusTag econTopics sourceTopic topic questionType').lean();
     const topicIds = [...new Set(qs.flatMap((q) => (q.econTopics || []).slice(0, 1).map(String)))];
     const topics = await EconomyTopic.find({ _id: { $in: topicIds } }).select('themeKey').lean();
     const themeOfTopic = new Map(topics.map((t) => [String(t._id), t.themeKey]));
@@ -223,7 +234,8 @@ export const pyqStats = async (req, res) => {
       if (!chapter && q.econTopics?.length) { chapter = themeOfTopic.get(String(q.econTopics[0])) || ''; by = chapter ? 'topic' : ''; }
       if (!chapter) { chapter = SECTION_CHAPTER[String(q.sourceTopic || q.topic || '').trim().toLowerCase()] || ''; by = chapter ? 'section' : ''; }
       if (!valid.has(chapter)) { chapter = ''; by = ''; }
-      return { chapter, by, year: Number(String(q.examSource || '').match(/\b(19|20)\d{2}\b/)?.[0]) || null };
+      const type = q.questionType === 'factual' ? 'factual' : 'conceptual';
+      return { chapter, by, type, year: Number(String(q.examSource || '').match(/\b(19|20)\d{2}\b/)?.[0]) || null };
     });
 
     const years = rows.map((r) => r.year).filter(Boolean);
@@ -232,12 +244,28 @@ export const pyqStats = async (req, res) => {
       firstYear: years.length ? Math.min(...years) : null,
       lastYear: years.length ? Math.max(...years) : null,
       placedBy: rows.reduce((a, r) => ({ ...a, [r.by || 'none']: (a[r.by || 'none'] || 0) + 1 }), {}),
-      // [{ key, title, visible, years: { 2023: 2, … }, unknownYear }]; key '' = not yet placed
+      types: { conceptual: rows.filter((r) => r.type === 'conceptual').length, factual: rows.filter((r) => r.type === 'factual').length },
+      // [{ key, title, visible, total, years: { 2023: 2, … }, types: { conceptual: { total, years }, factual: {…} } }];
+      // key '' = not yet placed
       chapters: [...ECONOMY_THEMES.map((t) => ({ key: t.key, title: t.title })), { key: '', title: 'Not yet placed' }].map((c) => {
         const mine = rows.filter((r) => r.chapter === c.key);
-        const byYear = {};
-        for (const r of mine) if (r.year) byYear[r.year] = (byYear[r.year] || 0) + 1;
-        return { key: c.key, title: c.title, visible: !!c.key && visible.has(c.key), total: mine.length, years: byYear };
+        const tally = (list) => {
+          const years = {};
+          for (const r of list) if (r.year) years[r.year] = (years[r.year] || 0) + 1;
+          return { total: list.length, years };
+        };
+        const all = tally(mine);
+        return {
+          key: c.key,
+          title: c.title,
+          visible: !!c.key && visible.has(c.key),
+          total: all.total,
+          years: all.years,
+          types: {
+            conceptual: tally(mine.filter((r) => r.type === 'conceptual')),
+            factual: tally(mine.filter((r) => r.type === 'factual')),
+          },
+        };
       }),
     });
   } catch (err) {
@@ -245,8 +273,8 @@ export const pyqStats = async (req, res) => {
   }
 };
 
-const loadVisibleTheme = async (userId, key) => {
-  const { admin, themes } = await visibleThemeKeys(userId);
+const loadVisibleTheme = async (userId, key, subject = 'economy') => {
+  const { admin, themes } = await visibleThemeKeys(userId, subject);
   const theme = themes.find((t) => t.key === key);
   if (!theme) throw Object.assign(new Error('Theme not found'), { status: 404 });
   return { admin, theme };
@@ -255,7 +283,7 @@ const loadVisibleTheme = async (userId, key) => {
 // GET /themes/:key
 export const getTheme = async (req, res) => {
   try {
-    const { admin, theme } = await loadVisibleTheme(req.userId, req.params.key);
+    const { admin, theme } = await loadVisibleTheme(req.userId, req.params.key, req.subject);
     const topics = await EconomyTopic.find({ themeKey: theme.key, hidden: false }).sort({ order: 1 }).lean();
     const ids = topics.map((t) => t._id);
     const [progress, pyqCounts] = await Promise.all([
@@ -279,7 +307,7 @@ export const getTopic = async (req, res) => {
     if (!isId(req.params.id)) return res.status(404).json({ error: 'Topic not found' });
     const t = await EconomyTopic.findById(req.params.id).lean();
     if (!t || t.hidden) return res.status(404).json({ error: 'Topic not found' });
-    const { admin } = await loadVisibleTheme(req.userId, t.themeKey);
+    const { admin } = await loadVisibleTheme(req.userId, t.themeKey, req.subject);
     const pyqCounts = await pyqCountsFor([t._id]);
     res.json({ topic: shapeTopic({ ...t, pyqCount: pyqCounts[String(t._id)] }, { admin }) });
   } catch (err) {
@@ -293,7 +321,7 @@ export const getTopicPyqs = async (req, res) => {
     if (!isId(req.params.id)) return res.status(404).json({ error: 'Topic not found' });
     const t = await EconomyTopic.findById(req.params.id).select('themeKey hidden').lean();
     if (!t || t.hidden) return res.status(404).json({ error: 'Topic not found' });
-    await loadVisibleTheme(req.userId, t.themeKey);
+    await loadVisibleTheme(req.userId, t.themeKey, req.subject);
     const qs = await QuizQuestion.find({ subject: ECONOMY_PYQ_SUBJECT, econTopics: t._id }).lean();
     // newest exam first
     const year = (q) => Number(String(q.examSource).match(/\d{4}/)?.[0]) || 0;
@@ -311,7 +339,7 @@ export const checkPyq = async (req, res) => {
     const q = await QuizQuestion.findOne({ _id: req.params.id, subject: ECONOMY_PYQ_SUBJECT, 'econTopics.0': { $exists: true } })
       .select('correctKey whyCorrect econTopics').lean();
     if (!q) return res.status(404).json({ error: 'Question not found' });
-    const { themes } = await visibleThemeKeys(req.userId);
+    const { themes } = await visibleThemeKeys(req.userId, req.subject);
     const ok = await EconomyTopic.exists({ _id: { $in: q.econTopics }, hidden: false, themeKey: { $in: themes.map((th) => th.key) } });
     if (!ok) return res.status(404).json({ error: 'Question not found' });
     const key = String(req.body?.key || '').toUpperCase();
@@ -324,7 +352,7 @@ export const checkPyq = async (req, res) => {
 // GET /themes/:key/pyqs
 export const getThemePyqs = async (req, res) => {
   try {
-    const { theme } = await loadVisibleTheme(req.userId, req.params.key);
+    const { theme } = await loadVisibleTheme(req.userId, req.params.key, req.subject);
     let linked = null;
     if (theme.pyq?.subject && theme.pyq?.topics?.length) {
       const rows = await QuizQuestion.aggregate([
@@ -349,7 +377,7 @@ export const searchTopics = async (req, res) => {
   try {
     const q = clip(req.query.q, 100);
     if (q.length < 2) return res.json({ results: [] });
-    const { admin, themes } = await visibleThemeKeys(req.userId);
+    const { admin, themes } = await visibleThemeKeys(req.userId, req.subject);
     const rx = new RegExp(escapeRegex(q), 'i');
     const rows = await EconomyTopic.find({
       themeKey: { $in: themes.map((t) => t.key) },
@@ -380,7 +408,7 @@ export const searchTopics = async (req, res) => {
 // GET /revision — due (or overdue) topics, oldest first.
 export const revisionQueue = async (req, res) => {
   try {
-    const { themes } = await visibleThemeKeys(req.userId);
+    const { themes } = await visibleThemeKeys(req.userId, req.subject);
     const rows = await EconomyProgress.find({
       user: req.userId,
       themeKey: { $in: themes.map((t) => t.key) },
@@ -416,7 +444,7 @@ export const setProgress = async (req, res) => {
 
     const topic = await EconomyTopic.findById(topicId).select('themeKey hidden').lean();
     if (!topic || topic.hidden) return res.status(404).json({ error: 'Topic not found' });
-    await loadVisibleTheme(req.userId, topic.themeKey);
+    await loadVisibleTheme(req.userId, topic.themeKey, req.subject);
 
     if (status === null) {
       await EconomyProgress.deleteOne({ user: req.userId, topic: topicId });
@@ -448,15 +476,16 @@ export const setProgress = async (req, res) => {
 
 // The source PDF is fetched from storage once and kept in memory; each request gets a fresh
 // single-page PDF, so the full file is never handed to the browser.
-let sourceCache = null; // { storageKey, updatedAt, doc }
-const loadSourcePdf = async () => {
-  const meta = await SiteFile.findOne({ key: SOURCE_PDF_KEY }).lean();
+const sourceCaches = new Map(); // SiteFile key -> { storageKey, updatedAt, doc }
+const loadSourcePdf = async (siteKey) => {
+  const meta = await SiteFile.findOne({ key: siteKey }).lean();
   if (!meta) return null;
+  const sourceCache = sourceCaches.get(siteKey);
   if (sourceCache && sourceCache.storageKey === meta.storageKey && +sourceCache.updatedAt === +meta.updatedAt) return sourceCache.doc;
   const obj = await r2Client.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: meta.storageKey.replace('r2://', '') }));
   const bytes = Buffer.from(await obj.Body.transformToByteArray());
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  sourceCache = { storageKey: meta.storageKey, updatedAt: meta.updatedAt, doc };
+  sourceCaches.set(siteKey, { storageKey: meta.storageKey, updatedAt: meta.updatedAt, doc });
   return doc;
 };
 
@@ -465,10 +494,10 @@ export const getSourcePage = async (req, res) => {
   try {
     const page = parseInt(req.params.page, 10);
     // only pages that hold a topic of a theme this user can see
-    const { themes } = await visibleThemeKeys(req.userId);
+    const { themes } = await visibleThemeKeys(req.userId, req.subject);
     const ok = await EconomyTopic.exists({ themeKey: { $in: themes.map((t) => t.key) }, hidden: false, pages: page });
     if (!ok) return res.status(404).json({ error: 'Page not available' });
-    const src = await loadSourcePdf();
+    const src = await loadSourcePdf(subjectOf(req).sourcePdfKey);
     if (!src) return res.status(404).json({ error: 'The source PDF has not been uploaded yet' });
     if (page < 1 || page > src.getPageCount()) return res.status(404).json({ error: 'Page out of range' });
     const out = await PDFDocument.create();
@@ -484,6 +513,24 @@ export const getSourcePage = async (req, res) => {
   }
 };
 
+// GET /images/:key — only images of a topic in a theme this user can see
+export const getTopicImage = async (req, res) => {
+  try {
+    const { key } = req.params;
+    if (!IMAGE_KEY_RE.test(key)) return res.status(404).json({ error: 'Image not found' });
+    const { themes } = await visibleThemeKeys(req.userId, req.subject);
+    const ok = await EconomyTopic.exists({ themeKey: { $in: themes.map((t) => t.key) }, hidden: false, 'images.key': key });
+    if (!ok) return res.status(404).json({ error: 'Image not found' });
+    const obj = await r2Client.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: imageStorageKey(subjectOf(req).key, key) }));
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.send(Buffer.from(await obj.Body.transformToByteArray()));
+  } catch (err) {
+    if (err?.name === 'NoSuchKey' || err?.$metadata?.httpStatusCode === 404) return res.status(404).json({ error: 'Image not found' });
+    sendError(res, err, 'Failed to load image');
+  }
+};
+
 // ---------------------------------------------------------------- admin
 
 const adminOnly = async (req, res) => {
@@ -496,12 +543,13 @@ const adminOnly = async (req, res) => {
 export const adminStatus = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
-    await seedThemes();
+    await seedThemes(req.subject);
+    const keys = themeKeysOf(req);
     const [themes, counts, extras, pdf] = await Promise.all([
-      EconomyTheme.find({}).sort({ order: 1 }).lean(),
-      EconomyTopic.aggregate([{ $group: { _id: { theme: '$themeKey', hidden: '$hidden' }, n: { $sum: 1 } } }]),
-      EconomyTopic.aggregate([{ $match: { hidden: false } }, { $group: { _id: { theme: '$themeKey', st: '$extrasStatus' }, n: { $sum: 1 } } }]),
-      SiteFile.findOne({ key: SOURCE_PDF_KEY }).lean(),
+      EconomyTheme.find(themeSubjectFilter(req.subject)).sort({ order: 1 }).lean(),
+      EconomyTopic.aggregate([{ $match: { themeKey: { $in: keys } } }, { $group: { _id: { theme: '$themeKey', hidden: '$hidden' }, n: { $sum: 1 } } }]),
+      EconomyTopic.aggregate([{ $match: { hidden: false, themeKey: { $in: keys } } }, { $group: { _id: { theme: '$themeKey', st: '$extrasStatus' }, n: { $sum: 1 } } }]),
+      SiteFile.findOne({ key: subjectOf(req).sourcePdfKey }).lean(),
     ]);
     const banks = await QuizQuestion.aggregate([{ $group: { _id: '$subject', topics: { $addToSet: '$topic' } } }]);
     res.json({
@@ -514,6 +562,7 @@ export const adminStatus = async (req, res) => {
       sourcePdf: pdf ? { originalName: pdf.originalName, pageCount: pdf.pageCount, size: pdf.size, updatedAt: pdf.updatedAt } : null,
       banks: banks.map((b) => ({ subject: b._id, topics: b.topics.filter(Boolean).sort() })).sort((a, b) => a.subject.localeCompare(b.subject)),
       ai: getActiveModelLabel(),
+      subject: { key: subjectOf(req).key, title: subjectOf(req).title, hasPyqBank: subjectOf(req).hasPyqBank },
     });
   } catch (err) {
     sendError(res, err, 'Failed to load status');
@@ -524,8 +573,9 @@ export const adminStatus = async (req, res) => {
 export const adminListTopics = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
-    const filter = {};
-    if (typeof req.query.theme === 'string' && req.query.theme) filter.themeKey = req.query.theme;
+    const keys = themeKeysOf(req);
+    const filter = { themeKey: { $in: keys } };
+    if (typeof req.query.theme === 'string' && keys.includes(req.query.theme)) filter.themeKey = req.query.theme;
     if (['forum', 'partB', 'vision'].includes(req.query.source)) filter.source = req.query.source;
     if (req.query.hidden === 'only') filter.hidden = true;
     else if (req.query.hidden !== 'all') filter.hidden = false;
@@ -561,12 +611,12 @@ export const adminUpdateTopic = async (req, res) => {
     if (!(await adminOnly(req, res))) return;
     if (!isId(req.params.id)) return res.status(404).json({ error: 'Topic not found' });
     const t = await EconomyTopic.findById(req.params.id);
-    if (!t) return res.status(404).json({ error: 'Topic not found' });
+    if (!t || !themeKeysOf(req).includes(t.themeKey)) return res.status(404).json({ error: 'Topic not found' });
     const b = req.body || {};
     if (typeof b.title === 'string' && b.title.trim()) { t.title = clip(b.title, 300); t.editedAt = new Date(); }
     if (Array.isArray(b.blocks)) { t.blocks = cleanEditedBlocks(b.blocks); t.editedAt = new Date(); }
     if (typeof b.themeKey === 'string') {
-      if (!ECONOMY_THEMES.some((x) => x.key === b.themeKey)) return res.status(400).json({ error: 'Unknown theme' });
+      if (!themeKeysOf(req).includes(b.themeKey)) return res.status(400).json({ error: 'Unknown theme' });
       t.themeKey = b.themeKey;
       await EconomyProgress.updateMany({ topic: t._id }, { $set: { themeKey: b.themeKey } });
     }
@@ -602,7 +652,7 @@ export const adminAiExtras = async (req, res) => {
 export const adminThemeAiExtras = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
-    if (!ECONOMY_THEMES.some((x) => x.key === req.params.key)) return res.status(404).json({ error: 'Theme not found' });
+    if (!themeKeysOf(req).includes(req.params.key)) return res.status(404).json({ error: 'Theme not found' });
     try { assertAiConfigured(); } catch (e) { return res.status(503).json({ error: e.message }); }
     const job = await startThemeExtrasJob(req.params.key, { redraft: req.body?.redraft === true });
     res.json({ job, model: getActiveModelLabel() });
@@ -627,6 +677,7 @@ export const adminAiExtrasJobs = async (req, res) => {
 export const adminPublishThemeExtras = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
+    if (!themeKeysOf(req).includes(req.params.key)) return res.status(404).json({ error: 'Theme not found' });
     const r = await EconomyTopic.updateMany({ themeKey: req.params.key, extrasStatus: 'draft' }, { $set: { extrasStatus: 'published' } });
     res.json({ published: r.modifiedCount });
   } catch (err) {
@@ -638,7 +689,8 @@ export const adminPublishThemeExtras = async (req, res) => {
 export const adminUpdateTheme = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
-    await seedThemes();
+    await seedThemes(req.subject);
+    if (!themeKeysOf(req).includes(req.params.key)) return res.status(404).json({ error: 'Theme not found' });
     const th = await EconomyTheme.findOne({ key: req.params.key });
     if (!th) return res.status(404).json({ error: 'Theme not found' });
     const b = req.body || {};
@@ -670,6 +722,7 @@ export const adminImport = async (req, res) => {
       finally { fs.unlink(req.file.path).catch(() => {}); }
     }
     const report = await importParsed(parsed, {
+      subject: subjectOf(req).key,
       mode: req.query.mode === 'replace' ? 'replace' : 'merge',
       overwriteEdited: req.query.overwriteEdited === 'true',
       dryRun: req.query.dryRun === 'true',
@@ -690,14 +743,14 @@ export const adminUploadSourcePdf = async (req, res) => {
       let pageCount;
       try { pageCount = (await PDFDocument.load(bytes, { ignoreEncryption: true })).getPageCount(); }
       catch { return res.status(400).json({ error: 'That file is not a readable PDF' }); }
-      const key = `economy-master/source-${Date.now()}.pdf`;
+      const key = `${subjectOf(req).key}-master/source-${Date.now()}.pdf`;
       await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key, Body: bytes, ContentType: 'application/pdf' }));
       const doc = await SiteFile.findOneAndUpdate(
-        { key: SOURCE_PDF_KEY },
+        { key: subjectOf(req).sourcePdfKey },
         { $set: { storageKey: `r2://${key}`, originalName: req.file.originalname, pageCount, size: bytes.length } },
         { upsert: true, returnDocument: 'after' }
       ).lean();
-      sourceCache = null;
+      sourceCaches.delete(subjectOf(req).sourcePdfKey);
       res.json({ sourcePdf: { originalName: doc.originalName, pageCount: doc.pageCount, size: doc.size, updatedAt: doc.updatedAt } });
     } finally {
       fs.unlink(req.file.path).catch(() => {});
@@ -804,5 +857,43 @@ export const adminPyqTaggingStatus = async (req, res) => {
     res.json({ job: getPyqTagJob(), summary: await placementSummary(), model: getActiveModelLabel() });
   } catch (err) {
     sendError(res, err, 'Failed to load tagging status');
+  }
+};
+
+// ---------------------------------------------------------------- Master File hub
+
+// GET /api/master/subjects — the hub's cards: every subject with its published chapters, topic
+// count and my progress. Admins also see subjects with nothing published yet.
+export const listMasterSubjects = async (req, res) => {
+  try {
+    const admin = await isAdminUser(req.userId);
+    const userId = new mongoose.Types.ObjectId(req.userId);
+    const out = await Promise.all(Object.values(MASTER_SUBJECTS).map(async (s) => {
+      const themes = await EconomyTheme.find({ ...themeSubjectFilter(s.key), ...(admin ? {} : { isPublished: true }) }).select('key isPublished').lean();
+      const keys = themes.map((t) => t.key);
+      const [topicCount, done, due] = await Promise.all([
+        keys.length ? EconomyTopic.countDocuments({ themeKey: { $in: keys }, hidden: false }) : 0,
+        keys.length ? EconomyProgress.countDocuments({ user: userId, themeKey: { $in: keys } }) : 0,
+        keys.length ? EconomyProgress.countDocuments({ user: userId, themeKey: { $in: keys }, status: { $ne: 'mastered' }, nextReviewAt: { $lte: new Date() } }) : 0,
+      ]);
+      return {
+        key: s.key,
+        title: s.title,
+        themeCount: themes.length,
+        publishedCount: themes.filter((t) => t.isPublished).length,
+        topicCount,
+        done,
+        due,
+      };
+    }));
+    // ?topic=<id>: which subject a topic is in (My Notes reopens a topic by id alone)
+    let topicSubject = null;
+    if (isId(req.query.topic)) {
+      const t = await EconomyTopic.findById(req.query.topic).select('themeKey').lean();
+      topicSubject = t ? Object.values(MASTER_SUBJECTS).find((s) => s.themes.some((th) => th.key === t.themeKey))?.key || null : null;
+    }
+    res.json({ admin, topicSubject, subjects: admin ? out : out.filter((s) => s.topicCount > 0) });
+  } catch (err) {
+    sendError(res, err, 'Failed to load Master Files');
   }
 };

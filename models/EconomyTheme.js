@@ -8,6 +8,9 @@ import mongoose from 'mongoose';
 
 const economyThemeSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true },
+  // Master File subject (utils/masterSubjects.js). Economy themes made before the hub have no
+  // value here; themeSubjectFilter() treats missing as economy.
+  subject: { type: String, default: 'economy', index: true },
   title: { type: String, required: true },
   description: { type: String, default: '' },
   order: { type: Number, default: 0 },

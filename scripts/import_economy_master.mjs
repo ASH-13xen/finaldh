@@ -10,7 +10,8 @@
 import fs from 'fs';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import { importParsed } from '../utils/economyImport.js';
+import path from 'path';
+import { importParsed, uploadParsedImages } from '../utils/economyImport.js';
 
 dotenv.config();
 const argv = process.argv.slice(2);
@@ -25,8 +26,16 @@ if (!file) {
 
 const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
 await mongoose.connect(process.env.MONGODB_URI);
+const subject = val('subject') || parsed.subject || 'economy';
 try {
+  // diagrams cropped by the parser: <file>_images/ next to the JSON, unless --images-dir says otherwise
+  const imagesDir = val('images-dir') || file.replace(/\.json$/i, '') + '_images';
+  const hasImages = (parsed.topics || []).some((t) => t.images?.some((im) => im.file && !im.key));
+  if (hasImages && !flag('dry-run')) {
+    console.log('images:', JSON.stringify(await uploadParsedImages(parsed, path.resolve(imagesDir), subject)));
+  }
   const report = await importParsed(parsed, {
+    subject,
     mode: flag('replace') ? 'replace' : 'merge',
     overwriteEdited: flag('overwrite-edited'),
     dryRun: flag('dry-run'),
