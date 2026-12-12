@@ -26,6 +26,12 @@ export const requireAdmin = async (req, res) => {
   return user;
 };
 
+// True when the caller is an admin (no response sent — for endpoints open to everyone).
+export const isAdminRequest = async (req) => {
+  const user = await User.findById(req.userId).select('email').lean().catch(() => null);
+  return !!user && isAdminEmail(user.email);
+};
+
 // Admin, or (course has Progress enabled AND the user owns it - same rule as downloads, see utils/courseAccess.js).
 const hasCourseAccess = (user, course) => {
   if (isAdminEmail(user.email)) return true;

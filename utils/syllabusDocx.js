@@ -42,14 +42,15 @@ export const decode = (s) => s
   .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
   .replace(/&amp;/g, '&');
 
-const paragraphs = (xml) => {
+export const paragraphs = (xml) => {
   const body = xml.slice(xml.indexOf('<w:body'));
   const out = [];
   for (const m of body.matchAll(/<w:p(?:\s[^>]*[^/])?>[\s\S]*?<\/w:p>/g)) {
     const text = decode([...m[0].matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g)].map((t) => t[1]).join('')).replace(/\s+/g, ' ').trim();
     if (!text) continue;
     const style = m[0].match(/<w:pStyle w:val="([^"]+)"/)?.[1] || '';
-    out.push({ text, style, level: Number(style.match(/^Heading\s*(\d)$/i)?.[1]) || 0 });
+    const ilvl = m[0].match(/<w:ilvl w:val="(\d+)"/)?.[1];
+    out.push({ text, style, level: Number(style.match(/^Heading\s*(\d)$/i)?.[1]) || 0, listLevel: ilvl == null ? null : Number(ilvl) });
   }
   return out;
 };
