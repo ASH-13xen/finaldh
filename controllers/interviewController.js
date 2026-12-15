@@ -3,8 +3,11 @@ import InterviewProfile from '../models/InterviewProfile.js';
 import InterviewSession from '../models/InterviewSession.js';
 import InterviewQuestion from '../models/InterviewQuestion.js';
 import InterviewTranscript from '../models/InterviewTranscript.js';
+import InterviewMeta from '../models/InterviewMeta.js';
+import { initialsOf } from '../lib/interview/season.js';
+import { MOODS } from '../lib/interview/mood.js';
 import { getCorpusIndex, searchFamilies, familyById, relatedFamilies, summarizeFamily, familiesByKeys, OFTEN } from '../lib/interview/corpusIndex.js';
-import { buildPredictions, profileHash, profileItems, keywordFor, tidyLegacy, PREDICTOR_VERSION, PREVIOUS_PREDICTOR_VERSION } from '../lib/interview/predict.js';
+import { buildPredictions, profileHash, cacheIsCurrent, profileItems, keywordFor, tidyLegacy, PREDICTOR_VERSION, PREVIOUS_PREDICTOR_VERSION } from '../lib/interview/predict.js';
 import { keptQuestions } from '../lib/interview/keptQuestions.js';
 import { planSession, openSession, answerCurrent, buildReport, sessionPayload, closingLine, pauseSession, resumeSession, PANEL, TRAITS } from '../lib/interview/interviewer.js';
 import { FORMATS, DEFAULT_FORMAT, formatOf, formatFromMinutes, TEMPERAMENTS, DEFAULT_TEMPERAMENT } from '../lib/interview/board.js';
@@ -79,6 +82,8 @@ export const getStatus = async (req, res) => {
     res.json({
       ai: aiPayload(),
       predictor: PREDICTOR_VERSION,
+      // How saved predictions are stamped: 'daf' = by the DAF only (a bigger bank doesn't rebuild them).
+      predictionStamp: 'daf',
       corpus: idx.stats,
       sources: SOURCES,
       panel: PANEL.map(({ id, label, focus }) => ({ id, label, focus })),
@@ -193,6 +198,7 @@ export const deleteProfile = async (req, res) => {
 const langOf = (req) => (req.query.lang === 'hi' ? 'hi' : 'en');
 const cacheOf = (profile, lang) => (lang === 'en' ? profile.predictionCache : profile.predictionCaches?.[lang]);
 const cacheSet = (lang, value) => (lang === 'en' ? { predictionCache: value } : { [`predictionCaches.${lang}`]: value });
+const cacheHashPath = (lang) => (lang === 'en' ? 'predictionCache.hash' : `predictionCaches.${lang}.hash`);
 
 const building = new Map();
 const buildTailored = (profile, idx, hash, lang = 'en') => {
@@ -227,7 +233,7 @@ const warmPredictions = async (profile, req) => {
   const idx = await getCorpusIndex();
   if (!idx.stats.questions) return;
   const hash = profileHash(profile.toObject(), idx);
-  if (profile.predictionCache?.hash === hash && profile.predictionCache.aiUsed) return;
+  if (cacheIsCurrent(profile.predictionCache, profile.toObject(), idx) && profile.predictionCache.aiUsed) return;
   buildTailored(profile, idx, hash);
 };
 
@@ -244,12 +250,17 @@ export const getPredictions = async (req, res) => {
     const hash = profileHash(plain, idx);
     const cache = cacheOf(profile, lang);
     const wantAI = await checkGemini();
-    const fresh = cache?.data && cache.hash === hash && (cache.aiUsed || !wantAI);
+    const current = !!cache?.data && cacheIsCurrent(cache, plain, idx);
+    const fresh = current && (cache.aiUsed || !wantAI);
     // No "rebuild on demand": saved predictions are reused until the DAF changes (each AI run costs money).
-    if (fresh) return res.json({ ...cache.data, cached: true, ai: aiPayload() });
+    if (fresh) {
+      // A set stamped the old way (which counted the bank) gets the new stamp, so a bigger bank never rebuilds it.
+      if (cache.hash !== hash) await InterviewProfile.updateOne({ _id: profile._id }, { $set: { [cacheHashPath(lang)]: hash } });
+      return res.json({ ...cache.data, cached: true, ai: aiPayload() });
+    }
     // Saved by the previous version for this same DAF: shown with its raw search results removed, never rebuilt
     // with AI here (existing students' questions were rewritten separately, without Gemini, 2026-11-24).
-    const legacy = cache?.data && cache.hash === profileHash(plain, idx, PREVIOUS_PREDICTOR_VERSION);
+    const legacy = cache?.data && cacheIsCurrent(cache, plain, idx, PREVIOUS_PREDICTOR_VERSION);
     if (legacy) return res.json({ ...tidyLegacy(cache.data, plain), cached: true, ai: aiPayload() });
     // A run started when the DAF was saved may still be going: wait for it rather than paying twice.
     const runKey = `${req.userId}:${lang}`;
@@ -260,7 +271,7 @@ export const getPredictions = async (req, res) => {
 
     let useAI = wantAI;
     if (useAI && !(await useAllowance(req.userId, 'predictionRuns', LIMITS.predictionRunsPerDay))) {
-      if (cache?.data && cache.hash === hash) return res.json({ ...cache.data, cached: true, ai: aiPayload(), limited: true });
+      if (current) return res.json({ ...cache.data, cached: true, ai: aiPayload(), limited: true });
       useAI = false;
     }
     // Questions the student already worked on stay as they were.
@@ -453,6 +464,147 @@ export const getTrends = async (req, res) => {
   } catch (err) {
     console.error('[interview] getTrends error:', err);
     fail(res, 500, 'Could not load trends.');
+  }
+};
+
+// ------------------------------------------------------------------ this season
+
+// "2026 Interviews": the bank's latest year in a section of its own - each board's analysis for the season
+// (InterviewMeta 'season', written by scripts/interview/pipeline.mjs season), its interviews (only the board,
+// the date, how the candidate found the board, and the questions in order: never their notes on mocks, coaching
+// or preparation), and the season's questions as a bank. Built once per bank load. Before the DAF is verified
+// (and for visitors) the analysis shows and the interviews and questions are a preview, like the bank.
+export const SEASON_PREVIEW = { interviewsPerBoard: 1, questionsPerInterview: 6, bank: 8 };
+let season = { idx: null, promise: null };
+
+const MONTH = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+// "2026-12-08", "08/12/2026", "7/12", "8 Dec 2026", "14 December" -> "2026-12-08"; '' when it can't be read.
+export const seasonDate = (raw, year) => {
+  const s = String(raw || '').toLowerCase();
+  let d; let m; let y = null;
+  let x = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (x) [, y, m, d] = x.map(Number);
+  else if ((x = s.match(/(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?/))) { d = Number(x[1]); m = Number(x[2]); if (x[3]) y = Number(x[3].length === 2 ? `20${x[3]}` : x[3]); }
+  else if ((x = s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})/))) { d = Number(x[1]); m = MONTH[x[2]]; }
+  if (!d || !m || d > 31 || m > 12) return '';
+  // A season's interviews run from December into the next year's first months.
+  if (y === null) y = m <= 6 ? Number(year) + 1 : Number(year);
+  if (y !== Number(year) && y !== Number(year) + 1) return '';
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+};
+
+const buildSeason = async (idx) => {
+  const years = idx.stats.years || [];
+  const metaDoc = await InterviewMeta.findOne({ key: 'season' }).lean();
+  const analysis = metaDoc?.data || null;
+  const year = analysis?.year || (years.length ? Math.max(...years) : null);
+  if (!year || !years.includes(year)) return null;
+  const [ts, qs] = await Promise.all([
+    InterviewTranscript.find({ year, hidden: { $ne: true } }).select('seq profile.board profile.date profile.session mood').lean(),
+    InterviewQuestion.find({ year, hidden: { $ne: true } }).select('transcript order asker text followUp family trivial').lean()
+  ]);
+  const qsByT = new Map();
+  for (const q of qs) {
+    const tid = String(q.transcript);
+    if (!qsByT.has(tid)) qsByT.set(tid, []);
+    qsByT.get(tid).push(q);
+  }
+
+  // The interviews, latest first.
+  const interviews = ts.map((t) => ({
+    id: String(t._id),
+    seq: t.seq,
+    board: t.profile?.board || '',
+    date: seasonDate(t.profile?.date, year),
+    session: t.profile?.session || '',
+    mood: t.mood || '',
+    questions: (qsByT.get(String(t._id)) || []).sort((a, b) => a.order - b.order)
+      .map((q) => ({ asker: q.asker, text: q.text, followUp: !!q.followUp, familyId: q.family ? String(q.family) : null }))
+  })).filter((i) => i.questions.length)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.seq - a.seq);
+
+  // The season's questions as a bank: one card per family, with the boards that asked it this season.
+  const boardOf = new Map(interviews.map((i) => [i.id, i.board]));
+  const fams = new Map();
+  for (const q of qs) {
+    if (!q.family || q.trivial) continue;
+    const fid = String(q.family);
+    if (!fams.has(fid)) fams.set(fid, { interviews: new Set(), boards: new Set() });
+    fams.get(fid).interviews.add(String(q.transcript));
+    const b = boardOf.get(String(q.transcript));
+    if (b) fams.get(fid).boards.add(b);
+  }
+  const bank = [];
+  for (const [fid, e] of fams) {
+    const f = familyById(idx, fid);
+    if (!f) continue;
+    const s = summarizeFamily(f);
+    bank.push({ id: s.id, key: s.key, text: s.text, timesAsked: s.timesAsked, years: s.years, yearCounts: s.yearCounts, boardCount: s.boardCount, topics: s.topics, hookLabels: s.hookLabels, season: e.interviews.size, seasonBoards: [...e.boards].sort() });
+  }
+  bank.sort((a, b) => b.season - a.season || b.timesAsked - a.timesAsked || a.text.localeCompare(b.text));
+
+  // Boards: the analysis where there is one, then the interviews; a board missing from the analysis (it came in
+  // after the season step last ran) still lists its interviews.
+  const byName = new Map((analysis?.boards || []).map((b) => [b.name, b]));
+  const names = [...new Set(interviews.map((i) => i.board))];
+  const boards = names.map((name) => {
+    const a = byName.get(name) || {};
+    const list = interviews.filter((i) => i.board === name);
+    return {
+      name,
+      initials: a.initials || initialsOf(name),
+      interviews: list.length,
+      avgQuestions: a.avgQuestions ?? null,
+      dafPct: a.dafPct ?? null,
+      currentPct: a.currentPct ?? null,
+      followUpPct: a.followUpPct ?? null,
+      topics: (a.topics || []).map((x) => ({ ...x, label: TOPIC_LABELS[x.topic] || x.topic })),
+      qtypes: a.qtypes || {},
+      mood: { cordial: 0, neutral: 0, tough: 0, ...Object.fromEntries(MOODS.map((m) => [m, list.filter((i) => i.mood === m).length])) },
+      analysis: a.analysis || null,
+      list
+    };
+  }).sort((a, b) => (!a.name) - (!b.name) || b.interviews - a.interviews || a.name.localeCompare(b.name));
+
+  const dates = interviews.map((i) => i.date).filter(Boolean).sort();
+  return {
+    year,
+    interviews: interviews.length,
+    questions: qs.length,
+    boardCount: boards.filter((b) => b.name).length,
+    from: dates[0] || null,
+    to: dates[dates.length - 1] || null,
+    updatedAt: analysis?.builtAt || null,
+    boards,
+    bank
+  };
+};
+
+export const getSeason = async (req, res) => {
+  try {
+    const idx = await getCorpusIndex();
+    if (season.idx !== idx || !season.promise) season = { idx, promise: buildSeason(idx).catch((err) => { season = { idx: null, promise: null }; throw err; }) };
+    const d = await season.promise;
+    if (!d) return res.json({ year: null });
+    const full = await fullBankAccess(req);
+    const P = SEASON_PREVIEW;
+    res.json({
+      ...d,
+      preview: !full,
+      bankTotal: d.bank.length,
+      bank: full ? d.bank : d.bank.slice(0, P.bank),
+      boards: d.boards.map(({ list, ...b }) => ({
+        ...b,
+        transcripts: (full ? list : list.slice(0, P.interviewsPerBoard)).map((i) => ({
+          ...i,
+          total: i.questions.length,
+          questions: full ? i.questions : i.questions.slice(0, P.questionsPerInterview)
+        }))
+      }))
+    });
+  } catch (err) {
+    console.error('[interview] getSeason error:', err);
+    fail(res, 500, 'Could not load this season’s interviews.');
   }
 };
 
@@ -894,11 +1046,12 @@ export const startSession = async (req, res) => {
     // saved, or the student never opened the predictions page) the board "reads the DAF" now, for up to
     // PREDICTION_WAIT_MS; past that it plans from the past questions themselves.
     const cache = profile.predictionCache;
-    let predictions = cache?.data && cache.hash === hash && (cache.aiUsed || !useAI) ? cache.data : null;
+    const current = !!cache?.data && cacheIsCurrent(cache, plain, idx);
+    let predictions = current && (cache.aiUsed || !useAI) ? cache.data : null;
     if (!predictions && useAI && !isProfileEmpty(profile)) {
       predictions = await Promise.race([buildTailored(profile, idx, hash), new Promise((resolve) => { setTimeout(() => resolve(null), PREDICTION_WAIT_MS); })]);
     }
-    if (!predictions) predictions = cache?.data && cache.hash === hash ? cache.data : await buildPredictions(idx, plain, { useAI: false });
+    if (!predictions) predictions = current ? cache.data : await buildPredictions(idx, plain, { useAI: false });
 
     const plan = await planSession(idx, predictions, { questions: format.questions, focus });
 

@@ -6,8 +6,15 @@
 //   node scripts/interview/pipeline.mjs embed                      Gemini embeddings for every question (resumable)
 //   node scripts/interview/pipeline.mjs normalize                  Gemini: clean DAF keywords (hobbies, colleges, jobs, places; resumable)
 //   node scripts/interview/pipeline.mjs build                      tag + group into families -> data/interview/corpus.json
+//   node scripts/interview/pipeline.mjs mood                       Gemini: label how candidates found the board (new interviews only)
+//   node scripts/interview/pipeline.mjs season                     the latest year board by board, for the "2026 Interviews" section
 //   node scripts/interview/pipeline.mjs seed                       load corpus.json into MONGODB_URI (replaces the corpus)
+//   node scripts/interview/pipeline.mjs seed --keep-ids [--dry-run]  the same, keeping every existing id (use this on live)
 //   node scripts/interview/pipeline.mjs all                        parse + build + seed with whatever is available
+//
+// Adding this season's new transcripts (Word files of the Telegram posts), e.g. every day of the 2026 interviews:
+//   python -I scripts/interview/extract_docx.py 2026 "<Downloads>/new posts.docx" ...   (adds only posts not seen before)
+//   parse --engine gemini --year 2026, normalize, embed, build, mood, build, season, seed --keep-ids
 //
 // Options: --year 2024 (parse one year), --engine heuristic|gemini, --concurrency 4, --uri <mongodb uri>
 //
@@ -459,19 +466,76 @@ const mood = async () => {
   }
 };
 
+// ------------------------------------------------------------------ season (the latest year, board by board)
+
+// For the "2026 Interviews" section: each board's numbers for the latest year alone, and a short written read of
+// how it is questioning (one Gemini call per board, cached by its questions and mood labels). Written to
+// data/interview/season/<year>.json; `seed` loads it with the corpus.
+const SEASON_DIR = path.join(DATA, 'season');
+const seasonFile = (year) => path.join(SEASON_DIR, `${year}.json`);
+const latestSeasonFile = () => {
+  if (!exists(SEASON_DIR)) return null;
+  const ys = fsSync.readdirSync(SEASON_DIR).map((f) => f.match(/^(\d{4})\.json$/)?.[1]).filter(Boolean).map(Number).sort();
+  return ys.length ? seasonFile(ys[ys.length - 1]) : null;
+};
+
+const seasonStep = async () => {
+  if (!exists(CORPUS)) throw new Error('No corpus.json - run `pipeline.mjs build` first');
+  const { seasonBoards, seasonPrompt, SEASON_SYSTEM, cleanAnalysis } = await import('../../lib/interview/season.js');
+  const corpus = await readJson(CORPUS);
+  const year = Number(opt('year', 0)) || Math.max(...corpus.transcripts.map((t) => t.year));
+  const boards = seasonBoards(corpus, year);
+  const byT = new Map();
+  for (const q of corpus.questions) if (q.year === year && !q.trivial) {
+    if (!byT.has(q.transcriptKey)) byT.set(q.transcriptKey, []);
+    byT.get(q.transcriptKey).push(q);
+  }
+  const cacheDir = path.join(CACHE, 'season', String(year));
+  await fs.mkdir(cacheDir, { recursive: true });
+  let calls = 0;
+  for (const b of boards) {
+    const interviews = b.transcriptKeys.map((k) => (byT.get(k) || []).sort((x, y) => x.order - y.order));
+    const prompt = seasonPrompt(b, interviews, year);
+    const file = path.join(cacheDir, `${crypto.createHash('sha1').update(SEASON_SYSTEM + prompt).digest('hex').slice(0, 16)}.json`);
+    let raw = exists(file) ? await readJson(file) : null;
+    if (!raw) {
+      if (!(await checkGemini())) throw new Error(`Gemini is not available: ${geminiStatus().lastError || 'set GEMINI_API_KEY'}`);
+      raw = await generateJson({ system: SEASON_SYSTEM, prompt, temperature: 0.2, maxOutputTokens: 2500, thinking: 'low', retries: 2 });
+      await writeJson(file, raw);
+      calls++;
+    }
+    b.analysis = cleanAnalysis(raw);
+    delete b.transcriptKeys;
+    console.log(`  ${b.name}: ${b.interviews} interviews - ${b.analysis.level || '?'} - ${b.analysis.focus.join(', ')}`);
+  }
+  const out = { year, builtAt: new Date().toISOString(), interviews: corpus.transcripts.filter((t) => t.year === year).length, boards };
+  await writeJson(seasonFile(year), out);
+  console.log(`season ${year}: ${out.interviews} interviews, ${boards.length} boards (${calls} new Gemini call${calls === 1 ? '' : 's'}) -> ${path.relative(DATA, seasonFile(year))}`);
+  if (usageTotals.calls) console.log(`  billed by ${GEMINI_MODEL}: ${usageTotals.calls} calls, ${usageTotals.input} input, ${usageTotals.output} output, ${usageTotals.thinking} thinking tokens`);
+};
+
 // ------------------------------------------------------------------ seed
 
+// --keep-ids (use it on a live database): every transcript, question and family that was already there keeps its
+// id, so what students saved still points at the same question; the bank is never empty while it loads.
 const seed = async () => {
   if (!exists(CORPUS)) throw new Error('No corpus.json - run `pipeline.mjs build` first');
   const uri = opt('uri', process.env.MONGODB_URI);
   if (!uri) throw new Error('Set MONGODB_URI (or pass --uri)');
+  const keepIds = args.includes('--keep-ids');
+  const dry = args.includes('--dry-run');
   const { default: mongoose } = await import('mongoose');
-  const { seedCorpus } = await import('../../lib/interview/seed.js');
+  const { seedCorpus, seedCorpusKeepIds } = await import('../../lib/interview/seed.js');
   await mongoose.connect(uri);
   const corpus = await readJson(CORPUS);
+  const sf = latestSeasonFile();
+  const season = sf ? await readJson(sf) : null;
   const t0 = Date.now();
-  const res = await seedCorpus(corpus, { log: (m) => console.log(m) });
-  console.log(`seeded ${res.transcripts} transcripts, ${res.questions} questions, ${res.families} families in ${Math.round((Date.now() - t0) / 1000)}s`);
+  const res = keepIds
+    ? await seedCorpusKeepIds(corpus, { log: (m) => console.log(m), season, dryRun: dry })
+    : await seedCorpus(corpus, { log: (m) => console.log(m), season });
+  console.log(`${dry ? 'dry run: would seed' : 'seeded'} ${res.transcripts} transcripts, ${res.questions} questions, ${res.families} families${season ? ` and the ${season.year} season` : ''} in ${Math.round((Date.now() - t0) / 1000)}s`);
+  if (res.ids) console.log(`  ids: ${JSON.stringify(res.ids)}`);
   await mongoose.disconnect();
 };
 
@@ -490,6 +554,7 @@ const main = async () => {
     case 'normalize': await normalizeKeywords(); break;
     case 'mood': await mood(); break;
     case 'build': await build(); break;
+    case 'season': await seasonStep(); break;
     case 'seed': await seed(); break;
     case 'all':
       for (const y of await pageYears()) await parseHeuristic(y);

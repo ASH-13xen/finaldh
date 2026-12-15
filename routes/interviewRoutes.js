@@ -9,6 +9,7 @@ import {
   searchBank,
   getFacets,
   getTrends,
+  getSeason,
   getKeywords,
   getMyDafKeywords,
   getFamily,
@@ -105,6 +106,8 @@ router.get('/predictions', authenticateToken, sectionAccess, getPredictions);
 router.get('/bank/search', optionalAuth, sectionAccess, searchBank);
 router.get('/bank/facets', authenticateToken, sectionAccess, getFacets);
 router.get('/bank/trends', optionalAuth, sectionAccess, getTrends);
+// This season's interviews (the bank's latest year): a preview until the DAF is verified, like the bank.
+router.get('/season', optionalAuth, sectionAccess, getSeason);
 router.get('/bank/keywords', optionalAuth, sectionAccess, getKeywords);
 router.get('/bank/my-daf', authenticateToken, sectionAccess, getMyDafKeywords);
 router.get('/bank/families/:id', authenticateToken, sectionAccess, getFamily);
