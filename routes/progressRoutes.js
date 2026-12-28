@@ -19,7 +19,8 @@ import {
   listFilePyqs,
   togglePyqProgress,
   listProgressEnabledCourses,
-  listVisibleCourses
+  listVisibleCourses,
+  getProgressSummary
 } from '../controllers/progressController.js';
 import {
   startExtractionJob,
@@ -107,6 +108,7 @@ router.post('/admin/pyqs/bulk-create', authenticateToken, bulkCreatePyqs);
 
 // Student (and admin, via the same purchase-or-admin gate)
 router.get('/courses', authenticateToken, listVisibleCourses);
+router.get('/summary', authenticateToken, getProgressSummary);
 router.get('/topics', authenticateToken, listTopicsWithQuestions);
 router.patch('/questions/:questionId/toggle', authenticateToken, toggleQuestionProgress);
 router.get('/file-pyqs', authenticateToken, listFilePyqs);

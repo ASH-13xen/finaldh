@@ -502,6 +502,70 @@ export const listVisibleCourses = async (req, res) => {
   }
 };
 
+// ================= Student: what is left in each tracker (Today page, tracker start screen) =================
+
+// GET /api/progress/summary - for every progress-enabled course this student can open: points ticked per file,
+// and the first unit (topic, in syllabus order) that still has unticked points, so the site can say
+// "Finish Unit 1: Geomorphology - 6 points left".
+export const getProgressSummary = async (req, res) => {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(401).json({ error: 'User not found' });
+    const courses = (await Course.find({ progressEnabled: true }).sort({ createdAt: -1 })).filter((c) => hasCourseAccess(user, c));
+    if (!courses.length) return res.json({ courses: [] });
+    const ids = courses.map((c) => c._id);
+    const [topics, questions, done] = await Promise.all([
+      Topic.find({ course: { $in: ids } }).select('course fileIndex name order').lean(),
+      ProgressQuestion.find({ course: { $in: ids } }).select('topic course fileIndex').lean(),
+      QuestionProgress.find({ user: req.userId, course: { $in: ids }, completed: true }).select('question').lean()
+    ]);
+    const ticked = new Set(done.map((d) => String(d.question)));
+    const perTopic = new Map(); // topicId -> { total, done }
+    for (const q of questions) {
+      const k = String(q.topic);
+      const t = perTopic.get(k) || { total: 0, done: 0 };
+      t.total += 1;
+      if (ticked.has(String(q._id))) t.done += 1;
+      perTopic.set(k, t);
+    }
+    const out = courses.map((c) => {
+      const names = c.fileNames?.length ? c.fileNames : [c.fileName || c.name];
+      const files = new Map(); // fileIndex -> { total, done, topics: [] }
+      for (const t of topics) {
+        if (String(t.course) !== String(c._id)) continue;
+        const counts = perTopic.get(String(t._id));
+        if (!counts) continue; // a unit with no points yet
+        const f = files.get(t.fileIndex) || { total: 0, done: 0, topics: [] };
+        f.total += counts.total;
+        f.done += counts.done;
+        f.topics.push({ name: t.name, order: t.order, ...counts });
+        files.set(t.fileIndex, f);
+      }
+      const list = [...files.entries()].sort((a, b) => a[0] - b[0]).map(([fileIndex, f]) => {
+        const next = f.topics.sort((a, b) => a.order - b.order).find((t) => t.done < t.total);
+        return {
+          fileIndex,
+          name: names[fileIndex] || `File ${fileIndex + 1}`,
+          total: f.total,
+          done: f.done,
+          next: next ? { name: next.name, total: next.total, left: next.total - next.done } : null
+        };
+      });
+      return {
+        _id: c._id,
+        name: c.name,
+        total: list.reduce((n, f) => n + f.total, 0),
+        done: list.reduce((n, f) => n + f.done, 0),
+        files: list
+      };
+    }).filter((c) => c.total > 0);
+    res.json({ courses: out });
+  } catch (err) {
+    console.error('Error building the progress summary:', err);
+    res.status(500).json({ error: 'Server error loading your progress summary' });
+  }
+};
+
 // ================= Shared: list topics+questions (student view + admin manage tab) =================
 
 export const listTopicsWithQuestions = async (req, res) => {
