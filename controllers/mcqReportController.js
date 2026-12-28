@@ -13,6 +13,14 @@ const MAX_REPORTS_PER_DAY = 20;
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
+// How a question is named in a reporter's notification: "Geography Full Test 1 - Q12" or "Abhyas · Modern History - Q412"
+async function questionLabel(question) {
+  if (!question) return 'a question';
+  if (!question.test) return question.bank ? `Abhyas · ${question.subject} - Q${question.numberInFile ?? '?'}` : 'a question';
+  const test = await McqTest.findById(question.test).select('title');
+  return `${test?.title || 'a test'} - Q${question.order ?? '?'}`;
+}
+
 // ---------------- student ----------------
 
 // A student reports a question. Works during a live test (the student cannot see the key then, so the
@@ -35,14 +43,14 @@ export const submitReport = async (req, res) => {
     const met = await McqAttempt.exists({ user: req.userId, 'responses.question': question._id });
     if (!met) return res.status(403).json({ error: 'You can only report questions from your own attempts.' });
 
-    const test = await McqTest.findById(question.test).select('subject');
+    const test = question.test ? await McqTest.findById(question.test).select('subject') : null;
     const fields = {
       reason,
       suggestedOption: OPTIONS.includes(suggestedOption) ? suggestedOption : null,
       suggestedExplanation: clip(suggestedExplanation, 2000),
       comment: clip(comment, 1000),
       test: question.test,
-      subject: test?.subject || '',
+      subject: test?.subject || question.subject || '',
       ...(mongoose.isValidObjectId(attemptId) ? { attempt: attemptId } : {}),
       snapshot: {
         questionText: question.questionText,
@@ -144,7 +152,9 @@ export const listReportsAdmin = async (req, res) => {
     const questionIds = [...new Set(reports.map(r => String(r.question)))];
     const questions = await McqQuestion.find({ _id: { $in: questionIds } }).lean();
     const questionById = new Map(questions.map(q => [String(q._id), q]));
-    const tests = await McqTest.find({ _id: { $in: [...new Set(questions.map(q => String(q.test)))] } }).select('title subject').lean();
+    // Abhyas (question bank) questions belong to no test: look up only the ids that exist
+    const testIds = [...new Set(questions.filter(q => q.test).map(q => String(q.test)))];
+    const tests = testIds.length ? await McqTest.find({ _id: { $in: testIds } }).select('title subject').lean() : [];
     const testById = new Map(tests.map(t => [String(t._id), t]));
 
     const groups = new Map();
@@ -157,9 +167,9 @@ export const listReportsAdmin = async (req, res) => {
           question: q ? {
             _id: q._id,
             testId: q.test,
-            testTitle: test?.title || '',
-            subject: test?.subject || r.subject || '',
-            order: q.order,
+            testTitle: test?.title || (q.bank ? `Abhyas · ${q.subject}` : ''),
+            subject: test?.subject || q.subject || r.subject || '',
+            order: q.order ?? q.numberInFile,
             questionText: q.questionText,
             options: q.options,
             correctOption: q.correctOption,
@@ -227,8 +237,7 @@ export const resolveReport = async (req, res) => {
     if (report.status !== 'pending') return res.status(409).json({ error: `Already ${report.status}` });
 
     const question = await McqQuestion.findById(report.question);
-    const test = question ? await McqTest.findById(question.test).select('title') : null;
-    const label = `${test?.title || 'a test'} - Q${question?.order ?? '?'}`;
+    const label = await questionLabel(question);
     const note = clip(adminNote, 500);
 
     if (action === 'reject') {
@@ -313,9 +322,8 @@ export const rejectAllForQuestion = async (req, res) => {
     const pending = await McqReport.find({ question: req.params.questionId, status: 'pending' });
     if (pending.length === 0) return res.json({ ok: true, closed: 0 });
 
-    const question = await McqQuestion.findById(req.params.questionId).select('order test');
-    const test = question ? await McqTest.findById(question.test).select('title') : null;
-    const label = `${test?.title || 'a test'} - Q${question?.order ?? '?'}`;
+    const question = await McqQuestion.findById(req.params.questionId).select('order test bank subject numberInFile');
+    const label = await questionLabel(question);
     const note = clip(req.body?.adminNote, 500);
 
     for (const r of pending) {

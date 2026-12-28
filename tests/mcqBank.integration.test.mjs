@@ -266,6 +266,8 @@ if (!URI) {
     const mistakes = await startPractice('s1', { which: 'mistakes' });
     assert.equal(mistakes.data.questions.length, 1);
     assert.equal(mistakes.data.questions[0].questionText, firstSession.questions[1].questionText);
+    assert.equal(mistakes.data.questions[0].history, 'missed', 'shown as "You missed this last time"');
+    assert.ok(fresh.data.questions.every((x) => x.history === 'new'));
     const due = await startPractice('s1', { which: 'due' });
     assert.equal(due.status, 400, 'nothing due on day one');
   });
@@ -322,6 +324,8 @@ if (!URI) {
     assert.equal(r.data.mode, 'practice', 'there is no mastery test any more');
     assert.equal(r.data.source, 'bank');
     const a = r.data.attemptId;
+    // "New to you" / "You got this right before": s3 answered q7 right earlier, the other eight are new
+    assert.deepEqual(r.data.questions.map((x) => x.history), ['new', 'new', 'new', 'new', 'new', 'new', 'right', 'new', 'new']);
     const save = await api('PATCH', `/attempts/${a}/responses/1`, 's3', { selectedOption: 'B', status: 'answered', deltaTimeSpentSeconds: 10, eliminated: ['D', 'C', 'Z', 'C'] });
     assert.equal(save.status, 200);
     let att = await McqAttempt.findById(a);
@@ -331,12 +335,18 @@ if (!URI) {
     att = await McqAttempt.findById(a);
     assert.equal(att.responses.filter((x) => x.firstTime === false).length, 1, 's3 answered q7 before: revision');
     assert.equal(att.responses.filter((x) => x.firstTime === true).length, 8);
+    const again = await api('GET', `/attempts/${a}`, 's3');
+    assert.equal(again.data.questions[6].history, 'seen', 'once recorded, q7 still reads as met before');
+    assert.equal(again.data.questions[0].history, 'new', 'and q1 as new, though it is now recorded');
     await api('POST', `/attempts/${a}/submit`, 's3', {});
 
     const res = await api('GET', `/attempts/${a}/result`, 's3');
     assert.equal(res.status, 200);
     const p = res.data.practice;
     assert.ok(p, 'practice sessions get their own report');
+    const hist = await api('GET', '/attempts/history', 's3');
+    const row = hist.data.history.find((h) => String(h.attemptId) === String(a));
+    assert.deepEqual([row.source, row.totalCorrect, row.totalWrong, row.totalUnattempted], ['bank', 5, 4, 0], 'History lists "5 of 9 right" for Abhyas');
     assert.deepEqual(p.firstTime, { first: { count: 8, correct: 5 }, revision: { count: 1, correct: 0 } });
     assert.equal(p.revisionPlan.reduce((n, b) => n + b.count, 0), 9, 'every answered question has a return date');
     assert.equal(p.revisionPlan.find((b) => b.key === 'soon').count, 4, 'the four mistakes come back tomorrow');
@@ -347,6 +357,48 @@ if (!URI) {
     assert.deepEqual(res.data.questionReview[0].eliminated, ['C', 'D']);
     assert.ok(res.data.questionReview.every((x) => 'note' in x && 'simpler' in x));
 
+  });
+
+  test('Bookmarks of Abhyas questions: listed, and practised as an Abhyas session', async () => {
+    const q1 = (await McqQuestion.findOne({ bank: true, subject: 'Geo', numberInFile: 1 }))._id;
+    assert.equal((await api('PUT', `/flags/${q1}`, 's3', {})).status, 200);
+    const list = await api('GET', '/flags', 's3');
+    assert.equal(list.status, 200, 'a bank question has no test: the list must not fail');
+    const row = list.data.flags.find((f) => String(f.questionId) === String(q1));
+    assert.ok(row && /^Abhyas · /.test(row.testTitle) && row.answerVisible === true);
+    const old = await api('POST', '/practice/flagged', 's3', {});
+    assert.equal(old.status, 400, 'the test-based route skips bank questions instead of failing');
+    const s = await startPractice('s3', { which: 'bookmarked', label: 'Bookmarks' });
+    assert.equal(s.status, 200);
+    assert.equal(s.data.source, 'bank');
+    assert.equal(s.data.testTitle, 'Bookmarks');
+    const q1Text = (await McqQuestion.findById(q1)).questionText;
+    assert.ok(s.data.questions.some((x) => x.questionText === q1Text));
+    assert.equal((await api('DELETE', `/flags/${q1}`, 's3')).status, 200);
+  });
+
+  test('Reports on Abhyas questions: admin list loads, accept and ignore work', async () => {
+    const att = await McqAttempt.findOne({ user: users.s3._id, source: 'bank', 'responses.1': { $exists: true } });
+    const [qa, qb] = att.responses.slice(0, 2).map((r) => String(r.question));
+    const r1 = await api('POST', `/questions/${qa}/report`, 's3', { reason: 'typo', comment: 'spelling' });
+    assert.ok([200, 201].includes(r1.status), `report: ${r1.status} ${JSON.stringify(r1.data)}`);
+    const r2 = await api('POST', `/questions/${qb}/report`, 's3', { reason: 'wrong-explanation' });
+    assert.ok([200, 201].includes(r2.status));
+    const list = await api('GET', '/admin/reports', 'admin');
+    assert.equal(list.status, 200, 'a bank question has no test: the admin list must not fail');
+    const g = list.data.groups.find((x) => String(x.question._id) === qa);
+    assert.ok(g, 'the reported question is listed');
+    assert.match(g.question.testTitle, /^Abhyas · Geo$/);
+    assert.equal(g.question.subject, 'Geo');
+    const keyBefore = (await McqQuestion.findById(qa)).correctOption;
+    const acc = await api('POST', `/admin/reports/${g.reports[0]._id}/resolve`, 'admin', { action: 'accept', applyAnswer: false });
+    assert.equal(acc.status, 200, JSON.stringify(acc.data));
+    assert.equal((await McqQuestion.findById(qa)).correctOption, keyBefore);
+    const gb = list.data.groups.find((x) => String(x.question._id) === qb);
+    const rej = await api('POST', `/admin/reports/${gb.reports[0]._id}/resolve`, 'admin', { action: 'reject' });
+    assert.equal(rej.status, 200, JSON.stringify(rej.data));
+    const count = await api('GET', '/admin/reports/count', 'admin');
+    assert.equal(count.data.pending, 0);
   });
 
   test('Abhyas tools: daily goal, notes, search, similar questions, report card', async () => {

@@ -3,6 +3,7 @@ import McqAttemptQuota from '../models/McqAttemptQuota.js';
 import McqQuestion from '../models/McqQuestion.js';
 import McqFlag from '../models/McqFlag.js';
 import McqNote from '../models/McqNote.js';
+import McqPracticeItem from '../models/McqPracticeItem.js';
 import { applyScoring, round2 } from './mcqScoring.js';
 import { recordOnFinalize, communityView, difficultyFromStats, statsTargetId, isBankSession } from './mcqLearning.js';
 import { UPSC_RULES } from '../constants/mcqProducts.js';
@@ -165,6 +166,17 @@ export async function attemptPayload(attempt, extra = {}) {
     ? await McqNote.find({ user: attempt.user, question: { $in: responses.map((r) => r.question) } }).select('question text').lean()
     : [];
   const noteById = new Map(noteRows.map((n) => [String(n.question), n.text]));
+  // Abhyas: has the student met each question before this session? ('new' | 'right' | 'missed'; 'seen' once
+  // this session has recorded it and the earlier result is no longer known). Shown as a chip before checking.
+  const itemRows = isBankSession(attempt)
+    ? await McqPracticeItem.find({ user: attempt.user, question: { $in: responses.filter((r) => !r.recorded).map((r) => r.question) } }).select('question lastResult').lean()
+    : [];
+  const itemById = new Map(itemRows.map((i) => [String(i.question), i]));
+  const historyOf = (r) => {
+    if (r.recorded) return r.firstTime ? 'new' : 'seen';
+    const item = itemById.get(String(r.question));
+    return !item ? 'new' : item.lastResult === 'correct' ? 'right' : 'missed';
+  };
 
   return {
     attemptId: attempt._id,
@@ -204,7 +216,8 @@ export async function attemptPayload(attempt, extra = {}) {
         images: (r.images || []).map(imageUrl),
         format: r.format || '',
         ...(showSource ? { sourceLabel: r.sourceLabel || '', topic: tag?.section || '', subtopic: tag?.title || '' } : {}),
-        ...(noteById.has(String(r.question)) ? { note: noteById.get(String(r.question)) } : {})
+        ...(noteById.has(String(r.question)) ? { note: noteById.get(String(r.question)) } : {}),
+        ...(isBankSession(attempt) ? { history: historyOf(r) } : {})
       };
     }),
     flaggedOrders: responses.filter((r) => flaggedIds.has(String(r.question))).map((r) => r.order),

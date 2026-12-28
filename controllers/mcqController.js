@@ -907,7 +907,9 @@ export const startTest = async (req, res) => {
 async function startCrossTestPractice(req, res, { source, questionIds, subject, sourceAttempt }) {
   const timerEnabled = req.body?.timerEnabled !== false;
   const questions = await McqQuestion.find({ _id: { $in: questionIds }, isActive: { $ne: false } });
-  const tests = await McqTest.find({ _id: { $in: [...new Set(questions.map(q => String(q.test)))] }, isPublished: true });
+  // Abhyas (bank) questions belong to no test and are practised through /practice/start; skip them here
+  const testIds = [...new Set(questions.filter(q => q.test).map(q => String(q.test)))];
+  const tests = testIds.length ? await McqTest.find({ _id: { $in: testIds }, isPublished: true }) : [];
   const testsById = new Map(tests.map(t => [String(t._id), t]));
   const requester = await User.findById(req.userId).select(REQUESTER_FIELDS);
 
@@ -1704,6 +1706,10 @@ export const getAttemptHistory = async (req, res) => {
         totalMarksObtained: a.totalMarksObtained,
         totalMarks: a.totalMaxMarks || a.test?.totalMarks || 0,
         accuracyPercent: a.accuracyPercent,
+        // Abhyas lists "8 of 10 right" instead of marks
+        totalCorrect: a.totalCorrect || 0,
+        totalWrong: a.totalWrong || 0,
+        totalUnattempted: a.totalUnattempted || 0,
         totalTimeSpentSeconds: a.totalTimeSpentSeconds,
         topicAccuracy
       };

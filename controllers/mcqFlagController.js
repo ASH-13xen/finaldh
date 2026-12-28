@@ -66,7 +66,9 @@ export const listFlags = async (req, res) => {
     const ids = flags.map(f => f.question);
     const questions = await McqQuestion.find({ _id: { $in: ids } });
     const questionById = new Map(questions.map(q => [String(q._id), q]));
-    const tests = await McqTest.find({ _id: { $in: [...new Set(questions.map(q => String(q.test)))] } }).select('title');
+    // Abhyas (bank) questions belong to no test: only look up the tests that exist
+    const testIds = [...new Set(questions.filter(q => q.test).map(q => String(q.test)))];
+    const tests = testIds.length ? await McqTest.find({ _id: { $in: testIds } }).select('title') : [];
     const testTitle = new Map(tests.map(t => [String(t._id), t.title]));
 
     const visibleRows = await McqAttempt.aggregate([
