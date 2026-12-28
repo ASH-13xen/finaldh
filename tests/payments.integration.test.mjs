@@ -12,6 +12,7 @@ if (!URI) {
 } else {
   process.env.JWT_SECRET = 'test-secret';
   process.env.ADMIN_EMAIL = 'admin@test.dev';
+  process.env.ABHYAS_LIVE = 'true'; // the switched-off state has its own test
   process.env.RAZORPAY_KEY_ID = 'rzp_test_fakekey';
   process.env.RAZORPAY_KEY_SECRET = 'fake-key-secret';
   process.env.RAZORPAY_WEBHOOK_SECRET = 'fake-webhook-secret';
@@ -317,6 +318,30 @@ if (!URI) {
     assert.equal((await call('POST', `/api/mcq/purchase-requests/${req._id}/notify-telegram`, 'buyer')).status, 200);
     assert.equal((await verifyAs('admin', 'mcq', req._id)).status, 200);
     assert.deepEqual((await reload('buyer')).purchasedMcqSubjects, ['GS-1']);
+  });
+
+  test('Abhyas is a separate purchase: its own price, its own pending check, unlocks only Abhyas', async () => {
+    const before = await call('POST', '/api/payments/order', 'buyer', { kind: 'abhyas_subject', subject: 'GS-1' });
+    assert.equal(before.status, 400, 'owning Kasauti does not mean Abhyas is for sale: no Abhyas price yet');
+    await McqSubjectPricing.updateOne({ subject: 'GS-1' }, { $set: { abhyas: { price: 500, discountedPrice: 0, useDiscount: false, isFree: false } } });
+    delete process.env.ABHYAS_LIVE;
+    const closed = await call('POST', '/api/payments/order', 'buyer', { kind: 'abhyas_subject', subject: 'GS-1' });
+    process.env.ABHYAS_LIVE = 'true';
+    assert.equal(closed.status, 403, 'nobody can pay for Abhyas until ABHYAS_LIVE=true, even with a price set');
+    const order = await call('POST', '/api/payments/order', 'buyer', { kind: 'abhyas_subject', subject: 'GS-1' });
+    assert.equal(order.status, 200, 'a Kasauti buyer may still buy Abhyas');
+    assert.equal(order.data.amount, 50000);
+    const ok = await call('POST', '/api/payments/verify', 'buyer', payOrder(order.data.orderId));
+    assert.equal(ok.status, 200);
+    const req = await McqPurchaseRequest.findById(ok.data.request._id);
+    assert.equal(req.product, 'practice');
+    assert.equal(req.price, 500);
+    assert.equal((await call('POST', '/api/payments/order', 'buyer', { kind: 'abhyas_subject', subject: 'GS-1' })).status, 400, 'no second payment while pending');
+    assert.equal((await verifyAs('admin', 'mcq', req._id)).status, 200);
+    const u = await reload('buyer');
+    assert.deepEqual(u.purchasedAbhyasSubjects, ['GS-1']);
+    assert.deepEqual(u.purchasedMcqSubjects, ['GS-1'], 'Kasauti untouched');
+    assert.equal((await call('POST', '/api/payments/order', 'buyer', { kind: 'abhyas_subject', subject: 'GS-1' })).status, 400, 'already owned');
   });
 
   test('a student whose earlier UPI payment is still being verified cannot pay twice for it', async () => {

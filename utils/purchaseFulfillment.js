@@ -78,6 +78,11 @@ export async function grantMcqSubjectAccess(userId, subject) {
   await User.updateOne({ _id: userId }, { $addToSet: { purchasedMcqSubjects: subject } });
 }
 
+// Owning a subject in Abhyas unlocks its whole question bank, present and future.
+export async function grantAbhyasSubjectAccess(userId, subject) {
+  await User.updateOne({ _id: userId }, { $addToSet: { purchasedAbhyasSubjects: subject } });
+}
+
 // Legacy single-test MCQ purchases (only reachable through old pending UPI requests).
 export async function grantMcqTestAccess(userId, mcqTestObjectId) {
   await User.updateOne({ _id: userId }, { $addToSet: { purchasedMcqTests: mcqTestObjectId } });

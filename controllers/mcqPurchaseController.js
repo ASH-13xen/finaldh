@@ -1,7 +1,8 @@
 import McqPurchaseRequest from '../models/McqPurchaseRequest.js';
-import { grantMcqSubjectAccess, grantMcqTestAccess } from '../utils/purchaseFulfillment.js';
+import { grantMcqSubjectAccess, grantAbhyasSubjectAccess, grantMcqTestAccess } from '../utils/purchaseFulfillment.js';
 import User from '../models/User.js';
 import McqTest from '../models/McqTest.js';
+import McqQuestion from '../models/McqQuestion.js';
 import McqSubjectPricing from '../models/McqSubjectPricing.js';
 
 const isAdminEmail = (email) => {
@@ -99,7 +100,9 @@ export const approveMcqPurchaseRequest = async (req, res) => {
       return res.status(404).json({ error: 'Student user not found' });
     }
 
-    if (request.purchaseType === 'subject') {
+    if (request.purchaseType === 'subject' && request.product === 'practice') {
+      await grantAbhyasSubjectAccess(targetUser._id, request.subject);
+    } else if (request.purchaseType === 'subject') {
       await grantMcqSubjectAccess(targetUser._id, request.subject);
     } else {
       await grantMcqTestAccess(targetUser._id, request.mcqTestObjectId);
@@ -185,7 +188,8 @@ export const trackMcqTelegramNotification = async (req, res) => {
   }
 };
 
-// List every subject that has at least one MCQ test, with its current pricing (if set).
+// Every MCQ subject - one with tests (Kasauti) or a question bank (Abhyas) - with both prices, if set.
+// Abhyas and Kasauti are bought separately.
 export const getSubjectPricingAdmin = async (req, res) => {
   try {
     const adminUser = await User.findById(req.userId);
@@ -193,19 +197,33 @@ export const getSubjectPricingAdmin = async (req, res) => {
       return res.status(403).json({ error: 'Access denied: Admin only' });
     }
 
-    const subjectsWithTests = await McqTest.distinct('subject');
-    const pricingDocs = await McqSubjectPricing.find({});
-    const pricingBySubject = {};
-    pricingDocs.forEach(p => { pricingBySubject[p.subject] = p; });
-
-    const subjects = subjectsWithTests.sort().map(subject => {
-      const p = pricingBySubject[subject];
+    const [testSubjects, bankSubjects, pricingDocs] = await Promise.all([
+      McqTest.distinct('subject'),
+      McqQuestion.distinct('subject', { bank: true, isActive: { $ne: false } }),
+      McqSubjectPricing.find({})
+    ]);
+    const pricingBySubject = new Map(pricingDocs.map(p => [p.subject, p]));
+    const testSet = new Set(testSubjects);
+    const bankSet = new Set(bankSubjects);
+    const subjects = [...new Set([...testSubjects, ...bankSubjects])].filter(Boolean).sort().map(subject => {
+      const p = pricingBySubject.get(subject);
       return {
         subject,
+        hasTests: testSet.has(subject),
+        hasBank: bankSet.has(subject),
         price: p?.price ?? 999,
         discountedPrice: p?.discountedPrice ?? 0,
         useDiscount: p?.useDiscount ?? false,
-        configured: !!p
+        isFree: p?.isFree ?? false,
+        previewCount: p?.previewCount ?? 0,
+        configured: !!p,
+        abhyas: {
+          price: p?.abhyas?.price ?? 500,
+          discountedPrice: p?.abhyas?.discountedPrice ?? 0,
+          useDiscount: p?.abhyas?.useDiscount ?? false,
+          isFree: p?.abhyas?.isFree ?? false,
+          configured: !!p?.abhyas
+        }
       };
     });
 
@@ -216,7 +234,8 @@ export const getSubjectPricingAdmin = async (req, res) => {
   }
 };
 
-// Create or update the flat bundle price for a subject (Admin only)
+// Create or update a subject's price (Admin only). body.product: 'practice' sets the Abhyas price and its
+// free sample; anything else sets the Kasauti price (the fields every earlier version of this page sent).
 export const upsertSubjectPricing = async (req, res) => {
   try {
     const adminUser = await User.findById(req.userId);
@@ -225,16 +244,17 @@ export const upsertSubjectPricing = async (req, res) => {
     }
 
     const { subject } = req.params;
-    const { price, discountedPrice, useDiscount } = req.body;
+    const { price, discountedPrice, useDiscount, isFree, previewCount } = req.body;
     if (price === undefined || price === null || isNaN(Number(price))) {
       return res.status(400).json({ error: 'A valid price is required' });
     }
 
-    const pricing = await McqSubjectPricing.findOneAndUpdate(
-      { subject },
-      { $set: { price: Number(price), discountedPrice: Number(discountedPrice) || 0, useDiscount: !!useDiscount } },
-      { new: true, upsert: true }
-    );
+    const abhyas = req.body.product === 'practice';
+    const key = (k) => (abhyas ? `abhyas.${k}` : k);
+    const set = { [key('price')]: Number(price), [key('discountedPrice')]: Number(discountedPrice) || 0, [key('useDiscount')]: !!useDiscount };
+    if (typeof isFree === 'boolean') set[key('isFree')] = isFree;
+    if (previewCount !== undefined && Number.isFinite(Number(previewCount))) set.previewCount = Math.max(0, Math.min(50, Math.round(Number(previewCount))));
+    const pricing = await McqSubjectPricing.findOneAndUpdate({ subject }, { $set: set }, { new: true, upsert: true });
 
     res.json({ pricing });
   } catch (err) {

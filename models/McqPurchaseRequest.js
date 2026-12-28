@@ -13,6 +13,9 @@ const mcqPurchaseRequestSchema = new mongoose.Schema({
   userEmail: { type: String, required: true },
   userName: { type: String, required: true },
   purchaseType: { type: String, enum: ['test', 'subject'], default: 'test' },
+  // Subject purchases: which product. 'tests' = Kasauti (every request made before Abhyas was sold on its
+  // own), 'practice' = Abhyas.
+  product: { type: String, enum: ['practice', 'tests'], default: 'tests' },
   mcqTestObjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'McqTest' },
   mcqTestTitle: { type: String },
   subject: { type: String },

@@ -40,6 +40,22 @@ const questionResponseSchema = new mongoose.Schema({
   // Self-reported confidence at answer time - metadata only, never affects scoring.
   // Powers the Decision Confidence breakdown and Decision Intelligence Index in getAttemptResult.
   confidenceTag: { type: String, enum: ['sure', 'elimination', 'guess', null], default: null },
+  // Options the student struck out while answering (the "strike out" tool)
+  eliminated: { type: [String], enum: ['A', 'B', 'C', 'D'], default: undefined },
+  // Abhyas: true when this was the student's first time on the question, false when it was a repeat
+  firstTime: { type: Boolean, default: undefined },
+
+  // Word-file questions: shown with the question and used by the analysis (snapshots, like the rest)
+  images: { type: [mongoose.Schema.Types.ObjectId], default: undefined },
+  format: { type: String },
+  sourceLabel: { type: String },
+  sourceExam: { type: String },
+  sourceYear: { type: Number },
+  bankQuestion: { type: mongoose.Schema.Types.ObjectId, default: undefined }, // where community stats live
+  // After the result: the student's own reason for a mistake (Mistake log)
+  mistakeTag: { type: String, enum: ['concept', 'silly', 'guess', 'time', 'misread', null], default: null },
+  // Abhyas: already written to the student's practice memory / community stats (never twice)
+  recorded: { type: Boolean, default: false },
 
   status: {
     type: String,
@@ -67,7 +83,19 @@ const mcqAttemptSchema = new mongoose.Schema({
   // answers can be checked question by question. Attempts created before modes existed are all 'test'.
   mode: { type: String, enum: ['test', 'practice'], default: 'test' },
   // Where the questions came from. Only 'test' attempts use up one of the student's attempts and appear in ranks.
-  source: { type: String, enum: ['test', 'flagged', 'mistakes'], default: 'test' },
+  // 'bank' = an Abhyas practice session from the question bank; 'mastery' = an Abhyas timed topic test
+  // (scored like a test, never ranked, never uses up a test attempt).
+  source: { type: String, enum: ['test', 'flagged', 'mistakes', 'bank', 'mastery'], default: 'test' },
+  // Abhyas sessions: what was picked, for history labels and "practise this again"
+  scope: {
+    type: new mongoose.Schema({
+      topic: { type: String, default: '' },
+      subtopic: { type: String, default: '' },
+      which: { type: String, default: '' },
+      label: { type: String, default: '' }
+    }, { _id: false }),
+    default: undefined
+  },
   sourceAttempt: { type: mongoose.Schema.Types.ObjectId, ref: 'McqAttempt', default: undefined },
   // Practice only: show a running stopwatch. Time is tracked either way; this only controls display.
   timerEnabled: { type: Boolean, default: true },

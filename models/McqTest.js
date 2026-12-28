@@ -25,7 +25,15 @@ const mcqTestSchema = new mongoose.Schema({
   requiresPurchase: { type: Boolean, default: true },
   price: { type: Number, default: 499 },
   discountedPrice: { type: Number, default: 0 },
-  useDiscount: { type: Boolean, default: false }
+  useDiscount: { type: Boolean, default: false },
+
+  // Kasauti (test series). 'full' = one Word file made into a test; 'sectional' = built from the
+  // question bank (one topic or a mix); 'legacy' = made before the overhaul (CSV / manual).
+  kind: { type: String, enum: ['full', 'sectional', 'legacy'], default: 'legacy' },
+  expectedCutoff: { type: Number, default: null }, // marks; shown as "cutoff gap" in the analysis
+  scope: { type: [String], default: undefined },   // sectional: the topics it covers
+  importId: { type: mongoose.Schema.Types.ObjectId, ref: 'McqImport', default: undefined },
+  sortOrder: { type: Number, default: 0 }
 }, { timestamps: true });
 
 mcqTestSchema.index({ subject: 1, isPublished: 1 });

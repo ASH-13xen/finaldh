@@ -2,6 +2,7 @@ import Payment from '../models/Payment.js';
 import User from '../models/User.js';
 import Course from '../models/Course.js';
 import ComboOffer from '../models/ComboOffer.js';
+import { subjectItemLabel, abhyasOpen } from '../constants/mcqProducts.js';
 import McqSubjectPricing from '../models/McqSubjectPricing.js';
 import PurchaseRequest from '../models/PurchaseRequest.js';
 import McqPurchaseRequest from '../models/McqPurchaseRequest.js';
@@ -101,18 +102,26 @@ async function resolvePurchase(user, body) {
     };
   }
 
-  if (kind === 'mcq_subject') {
+  // A subject in Kasauti (mcq_subject) or in Abhyas (abhyas_subject): two separate purchases
+  if (kind === 'mcq_subject' || kind === 'abhyas_subject') {
+    const product = productOfKind(kind);
+    if (product === 'practice' && !abhyasOpen()) throw new PurchaseError(403, 'Abhyas is not open yet.');
     const subject = String(body.subject || '');
     if (!subject) throw new PurchaseError(400, 'Subject is required');
-    if (user.purchasedMcqSubjects.includes(subject)) throw new PurchaseError(400, 'You already have full access to this subject');
+    const owned = product === 'practice' ? (user.purchasedAbhyasSubjects || []) : (user.purchasedMcqSubjects || []);
+    if (owned.includes(subject)) throw new PurchaseError(400, 'You already have full access to this subject');
 
     const pricing = await McqSubjectPricing.findOne({ subject });
-    if (!pricing) throw new PurchaseError(400, 'Pricing is not configured for this subject yet. Please contact the admin.');
+    const price = product === 'practice' ? pricing?.abhyas : pricing;
+    if (!price || !(price.price > 0)) throw new PurchaseError(400, 'Pricing is not configured for this subject yet. Please contact the admin.');
+    if (price.isFree) throw new PurchaseError(400, 'This subject is free right now - no payment needed.');
 
-    const pending = await McqPurchaseRequest.exists({ userId: user._id, purchaseType: 'subject', subject, status: 'pending' });
+    // Requests from before Abhyas was sold on its own have no product: they are Kasauti
+    const productMatch = product === 'practice' ? 'practice' : { $ne: 'practice' };
+    const pending = await McqPurchaseRequest.exists({ userId: user._id, purchaseType: 'subject', subject, product: productMatch, status: 'pending' });
     if (pending) throw new PurchaseError(400, 'You already have a payment for this subject waiting for verification');
 
-    return { kind, itemLabel: `MCQ Test Series — ${subject} (all tests)`, price: effectivePrice(pricing), subject };
+    return { kind, itemLabel: subjectItemLabel(subject, product), price: effectivePrice(price), subject };
   }
 
   if (kind === 'ai_credits') {
@@ -137,7 +146,10 @@ async function resolvePurchase(user, body) {
 // Kinds that are fulfilled the moment they're paid, with no admin step.
 const INSTANT = ['ai_credits', 'daf_change'];
 
-const requestModelFor = (payment) => (payment.kind === 'mcq_subject' ? McqPurchaseRequest : PurchaseRequest);
+const MCQ_KINDS = ['mcq_subject', 'abhyas_subject'];
+const isMcqKind = (kind) => MCQ_KINDS.includes(kind);
+const productOfKind = (kind) => (kind === 'abhyas_subject' ? 'practice' : 'tests');
+const requestModelFor = (payment) => (isMcqKind(payment.kind) ? McqPurchaseRequest : PurchaseRequest);
 
 // The pending purchase request the admin verifies, shaped exactly like the requests the old UPI flow
 // created, so the admin screens and the student's "Pending Verification" states work unchanged. Upserted on
@@ -156,8 +168,8 @@ async function createVerificationRequest(payment) {
     payerMethod: payment.method,
     status: 'pending'
   };
-  const fields = payment.kind === 'mcq_subject'
-    ? { ...common, purchaseType: 'subject', subject: payment.subject }
+  const fields = isMcqKind(payment.kind)
+    ? { ...common, purchaseType: 'subject', subject: payment.subject, product: productOfKind(payment.kind) }
     : {
         ...common,
         courseObjectId: payment.courses[0],
@@ -439,7 +451,7 @@ export const listPaymentsAdmin = async (req, res) => {
     const payments = await Payment.find({}).sort({ createdAt: -1 }).limit(1000).lean();
 
     const idsFor = (isMcq) => payments
-      .filter((p) => p.purchaseRequestId && (p.kind === 'mcq_subject') === isMcq)
+      .filter((p) => p.purchaseRequestId && isMcqKind(p.kind) === isMcq)
       .map((p) => p.purchaseRequestId);
     const [courseReqs, mcqReqs] = await Promise.all([
       PurchaseRequest.find({ _id: { $in: idsFor(false) } }).select('status').lean(),
@@ -469,11 +481,11 @@ export const listMyRejections = async (req, res) => {
     const filter = { userId: req.userId, paymentMethod: 'razorpay', status: 'rejected', rejectionAcknowledgedAt: null };
     const [courseReqs, mcqReqs] = await Promise.all([
       PurchaseRequest.find(filter).select('courseName price createdAt rejectedAt').lean(),
-      McqPurchaseRequest.find(filter).select('subject price createdAt rejectedAt').lean()
+      McqPurchaseRequest.find(filter).select('subject product price createdAt rejectedAt').lean()
     ]);
     const rejections = [
       ...courseReqs.map((r) => ({ kind: 'course', id: r._id, itemLabel: r.courseName, amount: r.price, paidAt: r.createdAt, rejectedAt: r.rejectedAt })),
-      ...mcqReqs.map((r) => ({ kind: 'mcq', id: r._id, itemLabel: `MCQ Test Series — ${r.subject}`, amount: r.price, paidAt: r.createdAt, rejectedAt: r.rejectedAt }))
+      ...mcqReqs.map((r) => ({ kind: 'mcq', id: r._id, itemLabel: subjectItemLabel(r.subject, r.product), amount: r.price, paidAt: r.createdAt, rejectedAt: r.rejectedAt }))
     ].sort((a, b) => new Date(a.paidAt) - new Date(b.paidAt));
     res.json({ rejections });
   } catch (err) {

@@ -13,18 +13,18 @@ export const flagQuestion = async (req, res) => {
   if (!mongoose.isValidObjectId(questionId)) return res.status(400).json({ error: 'Invalid question id' });
 
   try {
-    const question = await McqQuestion.findById(questionId).select('test');
+    const question = await McqQuestion.findById(questionId).select('test subject bank');
     if (!question) return res.status(404).json({ error: 'Question not found' });
 
     const met = await McqAttempt.exists({ user: req.userId, 'responses.question': question._id });
     if (!met) return res.status(403).json({ error: 'You can only flag questions from your own attempts.' });
 
-    const test = await McqTest.findById(question.test).select('subject');
+    const test = question.test ? await McqTest.findById(question.test).select('subject') : null;
     const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 300) : undefined;
 
     await McqFlag.findOneAndUpdate(
       { user: req.userId, question: question._id },
-      { $set: { test: question.test, subject: test?.subject || '', ...(note !== undefined ? { note } : {}) } },
+      { $set: { test: question.test, subject: test?.subject || question.subject || '', ...(note !== undefined ? { note } : {}) } },
       { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     );
     res.json({ flagged: true });
@@ -88,14 +88,16 @@ export const listFlags = async (req, res) => {
           return {
             questionId: q._id,
             testId: q.test,
-            testTitle: testTitle.get(String(q.test)) || '',
+            testTitle: testTitle.get(String(q.test)) || (q.bank ? `Abhyas · ${q.subtopic || q.topic || q.subject}` : ''),
+            images: (q.images || []).map(id => `/api/mcq/images/${id}`),
+            format: q.format || '',
             subject: f.subject,
             order: q.order,
             questionText: q.questionText,
             options: q.options,
             difficulty: q.difficulty,
             tags: q.tags.map(t => ({ section: t.section, title: t.title })),
-            examSource: q.examSource,
+            examSource: q.source?.label || q.examSource,
             note: f.note,
             flaggedAt: f.createdAt,
             isActive: q.isActive !== false,

@@ -12,6 +12,10 @@ import { resolveTagsCell } from '../utils/syllabusTagMatcher.js';
 import { isAdminEmail } from '../middlewares/adminMiddleware.js';
 import { round2 } from '../utils/mcqScoring.js';
 import { correctAnswerKey } from '../utils/mcqAnswerKey.js';
+import { buildResultExtras } from '../utils/mcqResultExtras.js';
+import { recordBankAnswers, isBankSession } from '../utils/mcqLearning.js';
+import { UPSC_RULES } from '../constants/mcqProducts.js';
+import { practiceReportExtras } from './abhyasController.js';
 import {
   userCanAccessTest,
   maxAttemptsFor,
@@ -21,8 +25,24 @@ import {
   finalizeIfExpired,
   buildResponses,
   attemptPayload,
-  isFinished
+  isFinished,
+  revealDetails,
+  imageUrl
 } from '../utils/mcqAttempts.js';
+
+// Admins can open every test and practice set without buying it (to check what students see).
+export const isAdminRequest = async (req) => {
+  if (req._mcqIsAdmin !== undefined) return req._mcqIsAdmin;
+  const user = await User.findById(req.userId).select('email');
+  req._mcqIsAdmin = !!user && isAdminEmail(user.email);
+  return req._mcqIsAdmin;
+};
+
+// A subject made free by the admin, or an admin looking at it
+const testsFreeOrAdmin = async (req, subject) => {
+  if (await isAdminRequest(req)) return true;
+  return !!(await McqSubjectPricing.exists({ subject, isFree: true }));
+};
 
 const requireAdmin = async (req, res) => {
   const user = await User.findById(req.userId);
@@ -84,6 +104,7 @@ const MAX_DELTA_SECONDS_PER_SAVE = 1800; // a single save can never claim more t
 
 const attemptLabel = (attempt, test) => {
   if (test?.title) return test.title;
+  if (attempt.scope?.label) return attempt.scope.label;
   if (attempt.source === 'flagged') return 'Flagged questions practice';
   if (attempt.source === 'mistakes') return 'Mistakes practice';
   return 'Practice session';
@@ -95,10 +116,11 @@ export const createTest = async (req, res) => {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
 
-  const { title, subject, description, durationMinutes, marksPerQuestion, negativeMarkingRatio, instructions, requiresPurchase, price, discountedPrice, useDiscount, maxAttempts } = req.body;
+  const { title, subject, description, marksPerQuestion, negativeMarkingRatio, instructions, requiresPurchase, price, discountedPrice, useDiscount, maxAttempts, expectedCutoff } = req.body;
+  const durationMinutes = req.body.durationMinutes || UPSC_RULES.durationMinutes;
 
-  if (!title || !subject || !durationMinutes) {
-    return res.status(400).json({ error: 'title, subject and durationMinutes are required' });
+  if (!title || !subject) {
+    return res.status(400).json({ error: 'title and subject are required' });
   }
   if (maxAttempts !== undefined && maxAttempts !== '' && !(Number.isInteger(Number(maxAttempts)) && Number(maxAttempts) >= 1 && Number(maxAttempts) <= 20)) {
     return res.status(400).json({ error: 'maxAttempts must be a whole number from 1 to 20' });
@@ -117,7 +139,8 @@ export const createTest = async (req, res) => {
       price: price !== undefined && price !== '' ? Number(price) : 499,
       discountedPrice: discountedPrice !== undefined && discountedPrice !== '' ? Number(discountedPrice) : 0,
       useDiscount: !!useDiscount,
-      maxAttempts: maxAttempts !== undefined && maxAttempts !== '' ? Number(maxAttempts) : 2
+      maxAttempts: maxAttempts !== undefined && maxAttempts !== '' ? Number(maxAttempts) : 2,
+      expectedCutoff: expectedCutoff !== undefined && expectedCutoff !== '' && expectedCutoff !== null ? Number(expectedCutoff) : null
     });
     res.json({ test });
   } catch (err) {
@@ -330,12 +353,16 @@ export const updateTest = async (req, res) => {
   if (!admin) return;
   try {
     const { testId } = req.params;
-    const allowedFields = ['title', 'description', 'durationMinutes', 'negativeMarkingRatio', 'marksPerQuestion', 'isPublished', 'instructions', 'requiresPurchase', 'price', 'discountedPrice', 'useDiscount', 'maxAttempts'];
+    const allowedFields = ['title', 'description', 'durationMinutes', 'negativeMarkingRatio', 'marksPerQuestion', 'isPublished', 'instructions', 'requiresPurchase', 'price', 'discountedPrice', 'useDiscount', 'maxAttempts', 'expectedCutoff', 'sortOrder'];
     const updates = {};
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) updates[field] = req.body[field];
     }
 
+    if (updates.expectedCutoff !== undefined) {
+      updates.expectedCutoff = updates.expectedCutoff === '' || updates.expectedCutoff === null ? null : Number(updates.expectedCutoff);
+      if (updates.expectedCutoff !== null && !Number.isFinite(updates.expectedCutoff)) return res.status(400).json({ error: 'expectedCutoff must be a number' });
+    }
     if (updates.maxAttempts !== undefined) {
       const n = Number(updates.maxAttempts);
       if (!Number.isInteger(n) || n < 1 || n > 20) {
@@ -371,6 +398,8 @@ export const deleteTest = async (req, res) => {
       return res.status(400).json({ error: 'Cannot delete a test with existing attempts. Unpublish it instead.' });
     }
     await McqQuestion.deleteMany({ test: testId });
+    // A deleted Kasauti full test gives its reserved bank questions back for the next one
+    await McqQuestion.updateMany({ bank: true, usedInFullTest: testId }, { $unset: { usedInFullTest: 1 } });
     const deleted = await McqTest.findByIdAndDelete(testId);
     if (!deleted) return res.status(404).json({ error: 'Test not found' });
     res.json({ message: 'Test deleted' });
@@ -601,6 +630,7 @@ export const getSubjects = async (req, res) => {
     const pricingDocs = await McqSubjectPricing.find({ subject: { $in: results.map(r => r._id) } });
     const pricingBySubject = {};
     pricingDocs.forEach(p => { pricingBySubject[p.subject] = p; });
+    const requesterIsAdmin = await isAdminRequest(req);
 
     // How many distinct tests in each subject this student has finished (drives the progress ring).
     const attemptedRows = await McqAttempt.aggregate([
@@ -620,7 +650,8 @@ export const getSubjects = async (req, res) => {
           lockedCount: r.lockedCount,
           freeCount: r.testCount - r.lockedCount,
           testsAttempted: Math.min(attemptedBySubject[r._id] || 0, r.testCount),
-          isOwned: r.lockedCount === 0 || ownedSubjects.has(r._id),
+          isOwned: requesterIsAdmin || r.lockedCount === 0 || ownedSubjects.has(r._id) || !!pricing?.isFree,
+          isFree: !!pricing?.isFree,
           price: pricing?.price ?? null,
           discountedPrice: pricing?.discountedPrice ?? 0,
           useDiscount: pricing?.useDiscount ?? false
@@ -684,7 +715,7 @@ export const getTests = async (req, res) => {
     // Natural title order ("Mock 2" before "Mock 10", "Test 1" before "Test 2") - students expect a numbered
     // series to read in order, not newest-first.
     const tests = await McqTest.find({ subject, isPublished: true })
-      .sort({ title: 1, createdAt: 1 })
+      .sort({ sortOrder: 1, title: 1, createdAt: 1 })
       .collation({ locale: 'en', numericOrdering: true });
     const testIds = tests.map(t => t._id);
 
@@ -736,8 +767,8 @@ export const getTests = async (req, res) => {
     quotaRows.forEach(q => { quotaByTest[q.test.toString()] = q; });
 
     const requester = await User.findById(req.userId).select(REQUESTER_FIELDS);
-    const subjectOwned = (requester?.purchasedMcqSubjects || []).includes(subject);
     const pricing = await McqSubjectPricing.findOne({ subject });
+    const subjectOwned = (requester?.purchasedMcqSubjects || []).includes(subject) || !!pricing?.isFree || await isAdminRequest(req);
 
     res.json({
       tests: tests.map(t => {
@@ -749,6 +780,9 @@ export const getTests = async (req, res) => {
         return {
           _id: t._id,
           title: t.title,
+          kind: t.kind || 'legacy',
+          expectedCutoff: t.expectedCutoff ?? null,
+          marksPerQuestion: t.marksPerQuestion,
           description: t.description,
           durationMinutes: t.durationMinutes,
           totalMarks: t.totalMarks,
@@ -769,6 +803,7 @@ export const getTests = async (req, res) => {
       subjectAccess: {
         subject,
         isOwned: subjectOwned,
+        isFree: !!pricing?.isFree,
         hasLockedTests: tests.some(t => t.requiresPurchase),
         price: pricing?.price ?? null,
         discountedPrice: pricing?.discountedPrice ?? 0,
@@ -794,7 +829,7 @@ export const startTest = async (req, res) => {
     if (!test || !test.isPublished) return res.status(404).json({ error: 'Test not found' });
 
     const requester = await User.findById(req.userId).select(REQUESTER_FIELDS);
-    if (!userCanAccessTest(requester, test)) {
+    if (!userCanAccessTest(requester, test) && !(await testsFreeOrAdmin(req, test.subject))) {
       return res.status(403).json({ error: 'This test requires purchase. Please buy the subject first.' });
     }
 
@@ -1002,7 +1037,7 @@ const applyTimeDelta = (response, delta) => {
 };
 
 export const saveResponse = async (req, res) => {
-  const { selectedOption, status, deltaTimeSpentSeconds, isVisit, confidenceTag } = req.body;
+  const { selectedOption, status, deltaTimeSpentSeconds, isVisit, confidenceTag, eliminated } = req.body;
 
   // Reject junk with a 400 instead of letting the schema validator turn it into a 500.
   if (selectedOption !== undefined && selectedOption !== null && !OPTION_VALUES.includes(selectedOption)) {
@@ -1028,6 +1063,11 @@ export const saveResponse = async (req, res) => {
       if (status !== undefined) response.status = status;
       if (confidenceTag !== undefined && (confidenceTag === null || ['sure', 'elimination', 'guess'].includes(confidenceTag))) {
         response.confidenceTag = confidenceTag;
+      }
+      // Options struck out with the strike-out tool (stays editable until the answer is checked)
+      if (Array.isArray(eliminated) && !response.revealed) {
+        const struck = [...new Set(eliminated.filter((x) => OPTION_VALUES.includes(x)))].sort();
+        response.eliminated = struck.length ? struck : undefined;
       }
       applyTimeDelta(response, deltaTimeSpentSeconds);
       if (isVisit) {
@@ -1078,14 +1118,19 @@ export const revealAnswer = async (req, res) => {
     });
     if (!result || denied) return;
 
-    const { response } = result;
-    const question = await McqQuestion.findById(response.question).select('explanation examSource');
+    const { attempt, response } = result;
+    // Abhyas: the checked answer goes straight into the student's practice memory and (first answer only)
+    // the community stats, so "how others answered" below already includes it.
+    if (isBankSession(attempt) && !response.recorded) {
+      await recordBankAnswers(attempt, [response]);
+      await McqAttempt.updateOne({ _id: attempt._id, 'responses.order': response.order }, { $set: { 'responses.$.recorded': true, 'responses.$.firstTime': !!response.firstTime } });
+    }
+    const details = (await revealDetails([response])).get(String(response.question)) || {};
     res.json({
       correctOption: response.correctOption,
       selectedOption: response.selectedOption,
       isCorrect: response.selectedOption ? response.selectedOption === response.correctOption : null,
-      explanation: question?.explanation || '',
-      examSource: question?.examSource || '',
+      ...details,
       tags: response.tags
     });
   } catch (err) {
@@ -1374,7 +1419,15 @@ export const getAttemptResult = async (req, res) => {
         marksAwarded: r.marksAwarded,
         answerChangedCount: r.answerChangedCount,
         flagged: flaggedIds.has(String(r.question)),
-        reported: reportedIds.has(String(r.question))
+        reported: reportedIds.has(String(r.question)),
+        images: (r.images || []).map(imageUrl),
+        format: r.format || '',
+        sourceLabel: q?.source?.label || r.sourceLabel || '',
+        verified: !!q?.verified,
+        alsoAsked: (q?.alsoAsked || []).map(s => s.label).filter(Boolean),
+        mistakeTag: r.mistakeTag || null,
+        eliminated: r.eliminated?.length ? r.eliminated : undefined,
+        simpler: q?.simpleExplanation?.text || null
       };
     });
 
@@ -1500,6 +1553,11 @@ export const getAttemptResult = async (req, res) => {
         { $sort: { bestMarks: -1, bestTime: 1 } }
       ]);
     }
+    const extras = await buildResultExtras({ attempt, test, rankAgg });
+    for (const item of questionReview) item.community = extras.communityByOrder.get(item.order) || null;
+    // Abhyas sessions get their own report parts (first try vs revision, revision plan, subtopic levels)
+    const practice = isBankSession(attempt) ? await practiceReportExtras(attempt) : null;
+    if (practice) for (const item of questionReview) item.note = practice.notes[String(item.questionId)] || null;
     const totalParticipants = rankAgg.length;
     const rankIndex = rankAgg.findIndex(r => r._id.toString() === attempt.user.toString());
     const rank = rankIndex >= 0 ? rankIndex + 1 : null;
@@ -1565,11 +1623,47 @@ export const getAttemptResult = async (req, res) => {
       decisionIntelligenceIndex: { score: diiScore, insight: diiInsight },
       narrativeInsights: { timePressureNote, attemptProfileNote, confidenceInsight, fatigueNote },
       personalizedInsights: personalizedInsights.slice(0, 6),
-      rank: { value: rank, totalParticipants, percentile }
+      rank: { value: rank, totalParticipants, percentile },
+      // ---- added with the Word-file overhaul ----
+      subtopicBreakdown: extras.subtopicBreakdown,
+      communityDifficulty: extras.communityDifficulty,
+      attemptStrategy: extras.attemptStrategy,
+      formatBreakdown: extras.formatBreakdown,
+      sourceBreakdown: extras.sourceBreakdown,
+      yearBreakdown: extras.yearBreakdown,
+      timeVsCommunity: extras.timeVsCommunity,
+      optionHabits: extras.optionHabits,
+      mistakeLog: extras.mistakeLog,
+      peers: extras.peers,
+      cutoff: extras.cutoff,
+      trend: extras.trend,
+      scope: attempt.scope || null,
+      practice: practice ? { firstTime: practice.firstTime, revisionPlan: practice.revisionPlan, subtopics: practice.subtopics, masteredNow: practice.masteredNow } : null
     });
   } catch (err) {
     console.error('Error computing MCQ attempt result:', err);
     res.status(500).json({ error: 'Server error computing result' });
+  }
+};
+
+// After the result: the student labels why they got a question wrong (Mistake log).
+const MISTAKE_TAGS = ['concept', 'silly', 'guess', 'time', 'misread'];
+export const setMistakeTag = async (req, res) => {
+  const tag = req.body?.tag ?? null;
+  if (tag !== null && !MISTAKE_TAGS.includes(tag)) return res.status(400).json({ error: 'Unknown mistake type' });
+  try {
+    const attempt = await loadOwnAttempt(req, res);
+    if (!attempt) return;
+    if (!isFinished(attempt.status)) return res.status(400).json({ error: 'Finish the attempt first.' });
+    const order = Number(req.params.order);
+    const response = attempt.responses.find(r => r.order === order);
+    if (!response) return res.status(404).json({ error: 'Question not found in this attempt' });
+    if (response.isCorrect === true) return res.status(400).json({ error: 'You got this one right.' });
+    await McqAttempt.updateOne({ _id: attempt._id, 'responses.order': order }, { $set: { 'responses.$.mistakeTag': tag } });
+    res.json({ ok: true, order, tag });
+  } catch (err) {
+    console.error('Error tagging MCQ mistake:', err);
+    res.status(500).json({ error: 'Server error saving mistake type' });
   }
 };
 

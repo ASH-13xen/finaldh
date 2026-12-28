@@ -24,8 +24,34 @@ import {
   startFlaggedPractice,
   startMistakesPractice,
   getAttemptQuotaAdmin,
-  updateAttemptQuotaAdmin
+  updateAttemptQuotaAdmin,
+  setMistakeTag
 } from '../controllers/mcqController.js';
+import {
+  checkDocx,
+  importDocx,
+  listBankSubjectsAdmin,
+  listBankQuestionsAdmin,
+  updateBankQuestionAdmin,
+  buildSectionalTest,
+  reserveForKasauti,
+  buildFullTestFromReserve,
+  getImage,
+  getPracticeSubjects,
+  getMcqStore,
+  getPracticeTree,
+  startPractice,
+  getPracticeSummary
+} from '../controllers/mcqBankController.js';
+import {
+  setDailyGoal,
+  saveNote,
+  listNotes,
+  searchQuestions,
+  similarQuestions,
+  subtopicReport,
+  explainSimpler
+} from '../controllers/abhyasController.js';
 import { flagQuestion, unflagQuestion, listFlags } from '../controllers/mcqFlagController.js';
 import {
   submitReport,
@@ -46,7 +72,9 @@ import {
   getSubjectPricingAdmin,
   upsertSubjectPricing
 } from '../controllers/mcqPurchaseController.js';
-import { authenticateToken } from '../middlewares/authMiddleware.js';
+import { authenticateToken, optionalAuth } from '../middlewares/authMiddleware.js';
+import { requireAdmin } from '../middlewares/adminMiddleware.js';
+import { abhyasOpen } from '../constants/mcqProducts.js';
 
 // CSVs are small text files - memory storage, same pattern as pdfPyqRoutes.js
 const storage = multer.memoryStorage();
@@ -55,7 +83,26 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 } // 5MB
 });
 
+// Word question files carry pictures; the two sample files are 0.4 MB and 1.1 MB
+const docxUpload = multer({ storage, limits: { fileSize: 25 * 1024 * 1024 } });
+
 const router = express.Router();
+
+// Abhyas routes: admins only until ABHYAS_LIVE=true (see constants/mcqProducts.js)
+const abhyasAccess = (req, res, next) => (abhyasOpen() ? next() : requireAdmin(req, res, next));
+
+// Pictures used in questions (public - see getImage)
+router.get('/images/:id', getImage);
+
+// Admin: Word files -> question bank (Abhyas) or a full test (Kasauti)
+router.post('/admin/docx/check', authenticateToken, docxUpload.single('file'), checkDocx);
+router.post('/admin/docx/import', authenticateToken, docxUpload.single('file'), importDocx);
+router.get('/admin/bank/subjects', authenticateToken, listBankSubjectsAdmin);
+router.get('/admin/bank/questions', authenticateToken, listBankQuestionsAdmin);
+router.patch('/admin/bank/questions/:id', authenticateToken, updateBankQuestionAdmin);
+router.post('/admin/tests/sectional', authenticateToken, buildSectionalTest);
+router.post('/admin/tests/full', authenticateToken, buildFullTestFromReserve);
+router.post('/admin/bank/kasauti-reserve', authenticateToken, reserveForKasauti);
 
 // Admin
 router.post('/admin/tests', authenticateToken, createTest);
@@ -85,6 +132,19 @@ router.get('/tests', authenticateToken, getTests);
 router.post('/tests/:testId/start', authenticateToken, startTest);
 router.post('/practice/flagged', authenticateToken, startFlaggedPractice);
 router.post('/practice/mistakes', authenticateToken, startMistakesPractice);
+// Abhyas (question-bank practice)
+router.get('/practice/subjects', authenticateToken, abhyasAccess, getPracticeSubjects);
+router.get('/store', optionalAuth, getMcqStore);
+router.get('/practice/subjects/:subject/tree', authenticateToken, abhyasAccess, getPracticeTree);
+router.get('/practice/summary', authenticateToken, abhyasAccess, getPracticeSummary);
+router.post('/practice/start', authenticateToken, abhyasAccess, startPractice);
+router.put('/practice/goal', authenticateToken, abhyasAccess, setDailyGoal);
+router.get('/practice/notes', authenticateToken, abhyasAccess, listNotes);
+router.put('/practice/notes/:questionId', authenticateToken, abhyasAccess, saveNote);
+router.get('/practice/search', authenticateToken, abhyasAccess, searchQuestions);
+router.get('/practice/questions/:id/similar', authenticateToken, abhyasAccess, similarQuestions);
+router.post('/practice/questions/:id/explain-simpler', authenticateToken, abhyasAccess, explainSimpler);
+router.get('/practice/subjects/:subject/report', authenticateToken, abhyasAccess, subtopicReport);
 router.get('/attempts/history', authenticateToken, getAttemptHistory);
 router.get('/attempts/:attemptId', authenticateToken, getAttempt);
 router.patch('/attempts/:attemptId/responses/:order', authenticateToken, saveResponse);
@@ -92,6 +152,7 @@ router.post('/attempts/:attemptId/responses/:order/reveal', authenticateToken, r
 router.patch('/attempts/:attemptId/settings', authenticateToken, updateAttemptSettings);
 router.post('/attempts/:attemptId/submit', authenticateToken, submitAttempt);
 router.get('/attempts/:attemptId/result', authenticateToken, getAttemptResult);
+router.patch('/attempts/:attemptId/responses/:order/mistake', authenticateToken, setMistakeTag);
 
 // Flagged questions (a student's personal bookmarks) and question reports
 router.get('/flags', authenticateToken, listFlags);

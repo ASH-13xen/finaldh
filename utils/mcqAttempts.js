@@ -2,7 +2,10 @@ import McqAttempt from '../models/McqAttempt.js';
 import McqAttemptQuota from '../models/McqAttemptQuota.js';
 import McqQuestion from '../models/McqQuestion.js';
 import McqFlag from '../models/McqFlag.js';
+import McqNote from '../models/McqNote.js';
 import { applyScoring, round2 } from './mcqScoring.js';
+import { recordOnFinalize, communityView, difficultyFromStats, statsTargetId, isBankSession } from './mcqLearning.js';
+import { UPSC_RULES } from '../constants/mcqProducts.js';
 
 export const DEFAULT_MAX_ATTEMPTS = 2;
 export const isFinished = (status) => status === 'submitted' || status === 'auto-submitted';
@@ -60,6 +63,7 @@ export async function finalizeAttempt(attempt, isAuto) {
   applyScoring(attempt);
   attempt.status = isAuto ? 'auto-submitted' : 'submitted';
   attempt.submittedAt = new Date();
+  await recordOnFinalize(attempt); // practice memory + community stats (marks responses recorded)
   await attempt.save();
   return attempt;
 }
@@ -76,24 +80,63 @@ export async function finalizeIfExpired(attempt) {
 
 // Builds the per-question snapshot stored on an attempt. Question `order` here is the position within
 // THIS attempt (1..N), so cross-test sessions and retired questions never leave gaps.
-export function buildResponses(questions, testsById) {
+// Question-bank questions have no test: they use the UPSC marking (+2 / -0.66).
+export function buildResponses(questions, testsById = new Map(), statsById = new Map()) {
   return questions.map((q, i) => {
-    const test = testsById.get(String(q.test));
-    const maxMarks = q.marks ?? test?.marksPerQuestion ?? 2;
-    const ratio = test?.negativeMarkingRatio ?? 0.33;
-    return {
+    const test = q.test ? testsById.get(String(q.test)) : null;
+    const maxMarks = q.marks ?? test?.marksPerQuestion ?? UPSC_RULES.marksPerQuestion;
+    const ratio = test?.negativeMarkingRatio ?? UPSC_RULES.negativeMarkingRatio;
+    const stats = statsById.get(String(q.bankQuestion || q._id)) || q.stats;
+    const out = {
       question: q._id,
       order: i + 1,
       questionText: q.questionText,
       options: q.options.map((o) => ({ label: o.label, text: o.text })),
-      difficulty: q.difficulty,
+      difficulty: difficultyFromStats(stats, q.difficulty || 'Medium'),
       tags: q.tags.map((t) => ({ section: t.section, title: t.title })),
       maxMarks,
       negativeMarks: round2(maxMarks * ratio),
       correctOption: q.correctOption,
       status: 'not-visited'
     };
+    if (q.images?.length) out.images = q.images;
+    if (q.format) out.format = q.format;
+    if (q.source?.label) {
+      out.sourceLabel = q.source.label;
+      out.sourceExam = q.source.exam || '';
+      if (q.source.year) out.sourceYear = q.source.year;
+    }
+    if (q.bankQuestion) out.bankQuestion = q.bankQuestion;
+    return out;
   });
+}
+
+export const imageUrl = (id) => `/api/mcq/images/${id}`;
+
+// Everything shown after a question is checked (practice) or in the review: the key's explanation,
+// where it was asked, whether the key is verified and how others answered.
+export async function revealDetails(responses) {
+  const ids = responses.map((r) => r.question);
+  const statIds = responses.map((r) => statsTargetId(r));
+  const [docs, statDocs] = await Promise.all([
+    McqQuestion.find({ _id: { $in: ids } }).select('explanation examSource verified source alsoAsked topic subtopic simpleExplanation').lean(),
+    McqQuestion.find({ _id: { $in: statIds } }).select('stats').lean()
+  ]);
+  const byId = new Map(docs.map((d) => [String(d._id), d]));
+  const statsById = new Map(statDocs.map((d) => [String(d._id), d.stats]));
+  const out = new Map();
+  for (const r of responses) {
+    const d = byId.get(String(r.question));
+    out.set(String(r.question), {
+      explanation: d?.explanation || '',
+      examSource: d?.source?.label || d?.examSource || r.sourceLabel || '',
+      verified: !!d?.verified,
+      alsoAsked: (d?.alsoAsked || []).map((s) => s.label).filter(Boolean),
+      simpler: d?.simpleExplanation?.text || '',
+      community: communityView(statsById.get(String(statsTargetId(r))))
+    });
+  }
+  return out;
 }
 
 // What the runner needs to render/resume an attempt. Correct answers and explanations are only ever
@@ -109,15 +152,19 @@ export async function attemptPayload(attempt, extra = {}) {
     live.forEach((q) => liveById.set(String(q._id), q));
   }
 
-  const revealedIds = responses.filter((r) => r.revealed).map((r) => r.question);
-  const revealedById = new Map();
-  if (revealedIds.length) {
-    const docs = await McqQuestion.find({ _id: { $in: revealedIds } }).select('explanation examSource');
-    docs.forEach((q) => revealedById.set(String(q._id), q));
-  }
+  const revealed = responses.filter((r) => r.revealed);
+  const revealedById = revealed.length ? await revealDetails(revealed) : new Map();
+  // Abhyas shows where each question was asked while you practise (like the real PYQ books);
+  // Kasauti keeps the paper clean until the result.
+  const showSource = attempt.mode === 'practice';
 
   const flags = await McqFlag.find({ user: attempt.user, question: { $in: responses.map((r) => r.question) } }).select('question');
   const flaggedIds = new Set(flags.map((f) => String(f.question)));
+  // Abhyas: the student's own notes come back with their questions
+  const noteRows = isBankSession(attempt)
+    ? await McqNote.find({ user: attempt.user, question: { $in: responses.map((r) => r.question) } }).select('question text').lean()
+    : [];
+  const noteById = new Map(noteRows.map((n) => [String(n.question), n.text]));
 
   return {
     attemptId: attempt._id,
@@ -136,24 +183,28 @@ export async function attemptPayload(attempt, extra = {}) {
         status: r.status,
         selectedOption: r.selectedOption,
         confidenceTag: r.confidenceTag,
+        eliminated: r.eliminated || [],
         timeSpentSeconds: r.timeSpentSeconds || 0,
         revealed: !!r.revealed
       };
       if (r.revealed) {
-        const live = revealedById.get(String(r.question));
         base.correctOption = r.correctOption;
-        base.explanation = live?.explanation || '';
-        base.examSource = live?.examSource || '';
+        Object.assign(base, revealedById.get(String(r.question)) || { explanation: '', examSource: '' });
       }
       return base;
     }),
     questions: responses.map((r) => {
       const live = liveById.get(String(r.question));
+      const tag = r.tags?.[0];
       return {
         _id: r.question,
         order: r.order,
         questionText: r.questionText ?? live?.questionText ?? '(question no longer available)',
-        options: r.options?.length ? r.options.map((o) => ({ label: o.label, text: o.text })) : (live?.options || [])
+        options: r.options?.length ? r.options.map((o) => ({ label: o.label, text: o.text })) : (live?.options || []),
+        images: (r.images || []).map(imageUrl),
+        format: r.format || '',
+        ...(showSource ? { sourceLabel: r.sourceLabel || '', topic: tag?.section || '', subtopic: tag?.title || '' } : {}),
+        ...(noteById.has(String(r.question)) ? { note: noteById.get(String(r.question)) } : {})
       };
     }),
     flaggedOrders: responses.filter((r) => flaggedIds.has(String(r.question))).map((r) => r.order),
