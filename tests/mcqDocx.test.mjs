@@ -134,6 +134,27 @@ test('a count in brackets after a subtopic heading is not part of its name (a ye
   assert.ok(!r.fileIssues.some((i) => /Sources and Borrowed/.test(i.message)), 'a matching count raises nothing');
 });
 
+test('"[CSE 2019] [Moderate | Conceptual]": difficulty and type are read, never left in the question', () => {
+  const r = parseQuestionDocx(makeDocx({
+    title: 'Polity',
+    topics: [{ name: 'Rights', subtopics: [{ name: 'Freedom', questions: [
+      q(1, { tag: 'CSE 2019] [Difficult | Factual' }),
+      q(2, { stem: ['Which article covers this?', '[Easy | Conceptual]'], tag: null }),
+      q(3, { stem: ['A question with only an exam tag?'], tag: 'CDS (II) 2020' })
+    ] }] }]
+  }));
+  const [a, b, c] = r.questions;
+  assert.equal(a.source.label, 'UPSC CSE 2019');
+  assert.equal(a.source.raw, 'CSE 2019', 'the exam tag alone');
+  assert.equal(a.difficulty, 'Hard');
+  assert.equal(a.questionType, 'factual');
+  assert.equal(b.difficulty, 'Easy');
+  assert.equal(b.questionType, 'conceptual');
+  assert.ok(!/Easy|Conceptual|\[/.test(b.questionText), 'a level line on its own is not part of the question');
+  assert.equal(c.difficulty, null, 'no bracket: the defaults apply on import');
+  assert.equal(c.questionType, null);
+});
+
 test('exam tags in all their spellings', () => {
   const cases = {
     'CDS (II) 2021': 'CDS (II) 2021', 'CDS-(1)-2020': 'CDS (I) 2020', 'CDS_(2)_2019': 'CDS (II) 2019', 'NDA-1 2014': 'NDA (I) 2014',
@@ -182,5 +203,9 @@ test('final subject files: every question imports, every heading count matches',
     assert.equal(r.counts.error, 0, `${f}: no question is rejected`);
     assert.ok(!r.fileIssues.some((i) => /says \(/.test(i.message)), `${f}: topic and subtopic counts match their headings`);
     for (const t of r.topics) for (const s of t.subtopics) assert.ok(!/\(\d{1,3}\)$/.test(s.name) || /\(32\)$/.test(s.name), `${f}: "${s.name}" has no count left in its name`);
+    for (const x of r.questions.filter((y) => y.importable)) {
+      assert.ok(x.difficulty && x.questionType, `${f} Q${x.numberInFile}: difficulty and type read from the file`);
+      assert.ok(!/^\[?\s*(easy|moderate|difficult)\b/im.test(x.questionText), `${f} Q${x.numberInFile}: no level line in the question`);
+    }
   }
 });

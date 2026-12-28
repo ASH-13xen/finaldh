@@ -188,6 +188,9 @@ const OPT_RE = /^\(\s*([a-eA-E])\s*\)\s*([\s\S]*?)\s*([✓✔])?\s*$/;
 const ANS_RE = /^Answer\s*[:\-–]?\s*\(?\s*([a-dA-D])\s*\)?\s*(.*)$/i;
 const EXPL_RE = /^Explanation\s*[:\-–]?\s*(.*)$/i;
 const TAG_RE = /^\[(.+)\]$/;
+// "[CSE 2019] [Moderate | Conceptual]": the second bracket is the question's difficulty and type
+const LEVEL_RE = /^\s*(easy|moderate|medium|difficult|hard)\s*(?:\|\s*(conceptual|factual)\s*)?$/i;
+const DIFFICULTY = { easy: 'Easy', moderate: 'Medium', medium: 'Medium', difficult: 'Hard', hard: 'Hard' };
 const isTagText = (inner) => /(19|20)\d{2}/.test(inner) || /^\s*expected\b/i.test(inner);
 
 function contentType(name) {
@@ -283,7 +286,15 @@ export function parseQuestionDocx(buffer) {
     if (cur.phase === 'ans') continue;
 
     const tg = TAG_RE.exec(text);
-    if (tg && isTagText(tg[1])) { cur.tagRaw.push(tg[1]); continue; }
+    if (tg) {
+      // The difficulty/type bracket comes with the exam tag or on its own line; it is never part of the question
+      const parts = tg[1].split(/\]\s*\[/);
+      const level = parts.find((x) => LEVEL_RE.test(x));
+      const examPart = parts.filter((x) => !LEVEL_RE.test(x)).join('] [');
+      if (level) cur.level = level;
+      if (examPart && isTagText(examPart)) { cur.tagRaw.push(examPart); continue; }
+      if (level && !examPart) continue;
+    }
 
     const op = OPT_RE.exec(text);
     if (op) {
@@ -456,6 +467,7 @@ function finishQuestion(r, zip, images) {
 
   const options = chosen ? chosen.map((l) => ({ label: l.letter, text: l.text || '—' })) : [];
   const questionText = stemLines.join('\n');
+  const lv = r.level ? LEVEL_RE.exec(r.level) : null;
   return {
     numberInFile: r.numberInFile,
     topic: r.topic.name,
@@ -468,6 +480,8 @@ function finishQuestion(r, zip, images) {
     explanation: expl.map((l) => `• ${l}`).join('\n'),
     source,
     alsoAsked: [],
+    difficulty: lv ? DIFFICULTY[lv[1].toLowerCase()] : null,
+    questionType: lv && lv[2] ? lv[2].toLowerCase() : null,
     verified,
     format: detectFormat(stemLines, imageKeys.length > 0),
     images: imageKeys,

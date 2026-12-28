@@ -173,6 +173,9 @@ function questionFields(q, { subject, part, partOrder, imageIds, importId }) {
     examSource: q.source?.label || '',
     source: q.source || undefined,
     alsoAsked: q.alsoAsked?.length ? q.alsoAsked : undefined,
+    // From the file's "[Moderate | Conceptual]" bracket; a question without one keeps the defaults
+    difficulty: q.difficulty || undefined,
+    questionType: q.questionType || undefined,
     verified: !!q.verified,
     format: q.format,
     images: q.images.length ? q.images.map((t) => imageIds.get(t)).filter(Boolean) : undefined,
