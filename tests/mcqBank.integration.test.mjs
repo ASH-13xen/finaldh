@@ -147,6 +147,49 @@ if (!URI) {
     assert.equal((await api('GET', '/practice/subjects', 's1')).status, 200, 'open to students once it is live');
   });
 
+  test('"Make it live for everybody": only an admin, only with the typed phrase, and it can be undone', async () => {
+    delete process.env.ABHYAS_LIVE;
+    try {
+      assert.deepEqual((await api('GET', '/live')).data, { abhyas: false }, 'the public switch starts off');
+      assert.equal((await api('GET', '/admin/abhyas-live', 's1')).status, 403, 'students cannot read the admin view');
+      assert.equal((await api('POST', '/admin/abhyas-live', 's1', { live: true, confirm: 'MAKE ABHYAS LIVE' })).status, 403, 'students cannot flip it');
+
+      const status = await api('GET', '/admin/abhyas-live', 'admin');
+      assert.equal(status.status, 200);
+      assert.equal(status.data.live, false);
+      assert.ok(status.data.subjects >= 1 && status.data.questions >= 1, 'it says how much is in the bank');
+      assert.ok(Array.isArray(status.data.unpriced));
+
+      for (const confirm of [undefined, '', 'make abhyas', 'HIDE ABHYAS']) {
+        const wrong = await api('POST', '/admin/abhyas-live', 'admin', { live: true, confirm });
+        assert.equal(wrong.status, 400, `refused with confirm=${JSON.stringify(confirm)}`);
+      }
+      assert.equal((await api('POST', '/admin/abhyas-live', 'admin', { confirm: 'MAKE ABHYAS LIVE' })).status, 400, 'live must be said');
+      assert.equal((await api('GET', '/practice/subjects', 's1')).status, 403, 'still closed after the refusals');
+
+      const on = await api('POST', '/admin/abhyas-live', 'admin', { live: true, confirm: ' make abhyas live ' });
+      assert.equal(on.status, 200, 'case and spaces do not matter');
+      assert.equal(on.data.live, true);
+      assert.match(on.data.changedBy, /@/, 'it records which admin did it');
+      assert.ok(on.data.changedAt);
+      assert.deepEqual((await api('GET', '/live')).data, { abhyas: true });
+      assert.equal((await api('GET', '/practice/subjects', 's1')).status, 200, 'students get in at once');
+      assert.equal((await api('GET', '/practice/subjects', 'free')).status, 200);
+
+      assert.equal((await api('POST', '/admin/abhyas-live', 'admin', { live: false, confirm: 'MAKE ABHYAS LIVE' })).status, 400, 'hiding needs its own phrase');
+      const off = await api('POST', '/admin/abhyas-live', 'admin', { live: false, confirm: 'HIDE ABHYAS' });
+      assert.equal(off.status, 200);
+      assert.equal(off.data.live, false);
+      assert.equal((await api('GET', '/practice/subjects', 's1')).status, 403, 'closed again');
+
+      process.env.ABHYAS_LIVE = 'true';
+      const forced = await api('POST', '/admin/abhyas-live', 'admin', { live: false, confirm: 'HIDE ABHYAS' });
+      assert.equal(forced.status, 409, 'cannot hide it while the Render setting forces it on');
+    } finally {
+      process.env.ABHYAS_LIVE = 'true';
+    }
+  });
+
   test('Abhyas subjects and the topic tree', async () => {
     const subjects = await api('GET', '/practice/subjects', 's1');
     assert.equal(subjects.status, 200);

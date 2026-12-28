@@ -105,7 +105,7 @@ async function resolvePurchase(user, body) {
   // A subject in Kasauti (mcq_subject) or in Abhyas (abhyas_subject): two separate purchases
   if (kind === 'mcq_subject' || kind === 'abhyas_subject') {
     const product = productOfKind(kind);
-    if (product === 'practice' && !abhyasOpen()) throw new PurchaseError(403, 'Abhyas is not open yet.');
+    if (product === 'practice' && !(await abhyasOpen())) throw new PurchaseError(403, 'Abhyas is not open yet.');
     const subject = String(body.subject || '');
     if (!subject) throw new PurchaseError(400, 'Subject is required');
     const owned = product === 'practice' ? (user.purchasedAbhyasSubjects || []) : (user.purchasedMcqSubjects || []);

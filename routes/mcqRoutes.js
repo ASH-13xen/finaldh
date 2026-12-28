@@ -75,6 +75,7 @@ import {
 import { authenticateToken, optionalAuth } from '../middlewares/authMiddleware.js';
 import { requireAdmin } from '../middlewares/adminMiddleware.js';
 import { abhyasOpen } from '../constants/mcqProducts.js';
+import { getLiveSwitches, getAbhyasLiveAdmin, setAbhyasLiveAdmin } from '../controllers/mcqLiveController.js';
 
 // CSVs are small text files - memory storage, same pattern as pdfPyqRoutes.js
 const storage = multer.memoryStorage();
@@ -88,8 +89,20 @@ const docxUpload = multer({ storage, limits: { fileSize: 25 * 1024 * 1024 } });
 
 const router = express.Router();
 
-// Abhyas routes: admins only until ABHYAS_LIVE=true (see constants/mcqProducts.js)
-const abhyasAccess = (req, res, next) => (abhyasOpen() ? next() : requireAdmin(req, res, next));
+// Abhyas routes: admins only until Abhyas is made live (see constants/mcqProducts.js)
+const abhyasAccess = async (req, res, next) => {
+  let open;
+  try { open = await abhyasOpen(); } catch (err) {
+    console.error('[abhyasAccess] could not read the Abhyas switch:', err);
+    return res.status(500).json({ error: 'Server error checking Abhyas access' });
+  }
+  return open ? next() : requireAdmin(req, res, next);
+};
+
+// Which MCQ sections students can open (public), and the admin's "Make it live for everybody" switch
+router.get('/live', getLiveSwitches);
+router.get('/admin/abhyas-live', authenticateToken, requireAdmin, getAbhyasLiveAdmin);
+router.post('/admin/abhyas-live', authenticateToken, requireAdmin, setAbhyasLiveAdmin);
 
 // Pictures used in questions (public - see getImage)
 router.get('/images/:id', getImage);
