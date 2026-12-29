@@ -2,6 +2,11 @@
 // Parse the Economy Master File PDF into structured themes → topics → bullets.
 //
 //   node scripts/parse_economy_master.mjs --file "<pdf>" --out economy_master.json [--pages 1-20]
+//   node scripts/parse_economy_master.mjs --subject polity --file "<pdf>" --out polity_master.json
+//
+// --subject (default economy) picks the theme list from utils/masterSubjects.js. The other
+// subjects' Master Files are one set of Forum notes: topics are "6. (D) Title" on a blue bar under
+// a test label ("TEST-22", "F-21"); the answer letter and test label are kept on the topic.
 //
 // The PDF is a two-column, hand-formatted document (Forum part p1-51, Part B p52-108, Vision
 // p109-144). Formatting carries meaning, so we keep it:
@@ -13,6 +18,10 @@
 // The emoji aren't in the text layer, so each page is rasterised with poppler's `pdftoppm`
 // (must be on PATH) and the line strips are scanned for the emoji's green / red pixels.
 //
+// Diagrams: every image bigger than an emoji is cropped from the page (pdftoppm, 200 dpi) into
+// --images-dir (default <out>_images/) and listed on its topic as images[] { file, w, h, at }, where
+// `at` = how many blocks of the topic come before it. The importer uploads the files.
+//
 // Output is reviewed, then loaded with scripts/import_economy_master.mjs.
 
 import fs from 'fs';
@@ -21,6 +30,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { canonicalTheme, ECONOMY_THEMES } from '../utils/economyThemes.js';
+import { getSubject } from '../utils/masterSubjects.js';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]?.startsWith('--') ? true : arr[i + 1] ?? true]] : acc), [])
@@ -29,7 +39,17 @@ if (!args.file) {
   console.error('usage: parse_economy_master.mjs --file <pdf> --out <json> [--pages 1-20]');
   process.exit(1);
 }
-const OUT = args.out || 'economy_master.json';
+const SUBJECT = getSubject(args.subject || 'economy');
+if (!SUBJECT) {
+  console.error(`unknown --subject "${args.subject}"`);
+  process.exit(1);
+}
+const ECON = SUBJECT.key === 'economy';
+const themeOf = (heading, source) => (ECON ? canonicalTheme(heading, source) : SUBJECT.themeForTopic({ sourceTheme: heading }));
+const OUT = args.out || `${SUBJECT.key}_master.json`;
+const IMG_DIR = typeof args['images-dir'] === 'string' ? args['images-dir'] : OUT.replace(/\.json$/i, '') + '_images';
+const IMG_DPI = 200;
+const ANSWER_RE = /^\(?\s*([A-Da-d])\s*\)\s*/;   // "(D) First Cabinet…" — the test's answer letter
 const DPI = 144;
 const PX = DPI / 72;
 
@@ -133,6 +153,36 @@ const filledRects = (opList, pageW) => {
   });
   return rects;
 };
+// Placed images (diagrams, maps, photos): their box in page points. Small ones are the ✅ / ❌
+// emoji and bullet icons, so only boxes at least 60 x 40 pt count.
+const mulM = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+const placedImages = (opList) => {
+  const out = [];
+  let ctm = [1, 0, 0, 1, 0, 0];
+  const stack = [];
+  opList.fnArray.forEach((fn, i) => {
+    const name = OPS_NAME[fn];
+    if (name === 'save') stack.push(ctm);
+    else if (name === 'restore') ctm = stack.pop() || ctm;
+    else if (name === 'transform') ctm = mulM(ctm, opList.argsArray[i]);
+    else if (name === 'paintImageXObject' || name === 'paintInlineImageXObject') {
+      const xs = [ctm[4], ctm[4] + ctm[0], ctm[4] + ctm[2], ctm[4] + ctm[0] + ctm[2]];
+      const ys = [ctm[5], ctm[5] + ctm[1], ctm[5] + ctm[3], ctm[5] + ctm[1] + ctm[3]];
+      const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+      if (box.x1 - box.x0 >= 60 && box.y1 - box.y0 >= 40) out.push(box);
+    }
+  });
+  return out;
+};
+
+const cropImage = (file, pageNo, pageH, box, outPath) => {
+  const k = IMG_DPI / 72, pad = 2;
+  const x = Math.max(0, Math.floor((box.x0 - pad) * k)), y = Math.max(0, Math.floor((pageH - box.y1 - pad) * k));
+  const w = Math.ceil((box.x1 - box.x0 + pad * 2) * k), h = Math.ceil((box.y1 - box.y0 + pad * 2) * k);
+  const r = spawnSync('pdftoppm', ['-f', String(pageNo), '-l', String(pageNo), '-r', String(IMG_DPI), '-x', String(x), '-y', String(y), '-W', String(w), '-H', String(h), '-png', '-singlefile', file, outPath.replace(/\.png$/, '')]);
+  if (r.status !== 0) throw new Error(`pdftoppm crop failed on page ${pageNo}: ${r.stderr}`);
+};
+
 const rectAt = (rects, x, y, pred = () => true) =>
   rects.find((r) => pred(r.color) && x >= r.x0 - 1 && x <= r.x1 + 1 && y >= r.y0 - 1 && y <= r.y1 + 1);
 
@@ -261,11 +311,13 @@ const main = async () => {
   let topic = null;
   let themeSeq = 0;
   let awaitingThemeWrap = false;
+  let testRef = null;
 
   const startTopic = (number, title, pageNo, rect) => {
     topic = {
-      source, sourceTheme, themeKey: canonicalTheme(sourceTheme, source),
-      number, title, pages: [pageNo], blocks: [], headRect: rect, themeSeq,
+      source, sourceTheme, themeKey: themeOf(sourceTheme, source),
+      number, title, pages: [pageNo], blocks: [], images: [], headRect: rect, themeSeq,
+      ...(ECON ? {} : { testRef: testRef || null }),
     };
     if (!sourceTheme) warnings.push(`p${pageNo}: topic "${number}. ${title}" before any THEME heading`);
     topics.push(topic);
@@ -277,6 +329,7 @@ const main = async () => {
     const pageW = vp.width, pageH = vp.height, mid = pageW / 2;
     const opList = await page.getOperatorList();
     const rects = filledRects(opList, pageW);
+    const pageImages = placedImages(opList).filter((b) => b.y0 > 30 && b.y1 < pageH - 30);
     const tc = await page.getTextContent();
     const fontCache = new Map();
     const items = tc.items
@@ -289,23 +342,36 @@ const main = async () => {
 
     // source detection from the page header
     const header = items.filter((i) => i.y > pageH - 80).map((i) => i.str).join(' ');
-    source = sourceForPage(pageNo, header) || source;
+    source = ECON ? sourceForPage(pageNo, header) || source : 'forum';
 
     // contents / index pages
-    if (items.some((i) => /^\s*(INDEX|Contents)\s*$/.test(i.str))) { page.cleanup(); continue; }
+    if (items.some((i) => /^\s*(INDEX|Contents)\s*$/i.test(i.str)) && items.filter((i) => /\.{6,}/.test(i.str)).length >= 3) { page.cleanup(); continue; }
 
     const img = rasterise(file, pageNo, tmp);
 
     for (const col of [0, 1]) {
       const colItems = items.filter((i) => (col === 0 ? i.x < mid - 8 : i.x >= mid - 8));
-      const lines = groupLines(colItems);
+      // images join the column's lines at their top edge, so they land between the right bullets
+      const lines = [...groupLines(colItems), ...pageImages
+        .filter((b) => (col === 0 ? (b.x0 + b.x1) / 2 < mid - 8 : (b.x0 + b.x1) / 2 >= mid - 8))
+        .map((b) => ({ image: b, y: b.y1, x: b.x0, text: '' }))].sort((a, b) => b.y - a.y);
       const colLeft = col === 0 ? 0 : mid - 8;
       const colRight = col === 0 ? mid - 8 : pageW;
       // indent is measured from this column's outermost bullet, since the margins differ per column
       const bulletXs = lines.filter((l) => BULLET_START_RE.test(l.text)).map((l) => l.x);
       const indentBase = bulletXs.length ? Math.min(...bulletXs) : colLeft;
       for (const line of lines) {
-        if (!line.text || NOISE_RE.test(line.text) || TEST_REF_RE.test(line.text)) continue;
+        if (line.image) {
+          if (!topic) { warnings.push(`p${pageNo}: image before any topic`); continue; }
+          if (!topic.pages.includes(pageNo)) topic.pages.push(pageNo);
+          const n = topic.images.length;
+          topic.images.push({ page: pageNo, box: line.image, pageH });
+          topic.blocks.push({ x: 0, glyph: null, imageRef: n, spans: [] });
+          continue;
+        }
+        if (!line.text || NOISE_RE.test(line.text)) continue;
+        if (TEST_REF_RE.test(line.text)) { testRef = line.text.replace(/\s+/g, ''); continue; }
+        if (!ECON && /^\d{1,3}$/.test(line.text)) continue;   // page number in the margin
         if (line.y < 38) continue;                       // footer band
         const probeX = line.x + 1, probeY = line.y + line.size * 0.35;
         if (process.env.DEBUG_RE && new RegExp(process.env.DEBUG_RE).test(line.text)) {
@@ -337,7 +403,14 @@ const main = async () => {
         const inTheme = topic && topic.themeSeq === themeSeq;
         const expected = inTheme && topic.number != null ? topic.number + 1 : 1;
         const nearLeft = line.x - indentBase < 14 && !BULLET_START_RE.test(line.text);
-        if (topicM) {
+        if (topicM && !ECON) {
+          // numbers jump (they are the test's question numbers), so trust the bar or the "(D)" letter
+          if (blue || (ANSWER_RE.test(topicM[2]) && nearLeft)) {
+            startTopic(Number(topicM[1]), topicM[2].trim(), pageNo, blue || null);
+            continue;
+          }
+        }
+        if (topicM && ECON) {
           const n = Number(topicM[1]);
           if ((blue && (!inTheme || (n >= expected && n <= expected + 4))) || (n === expected && nearLeft)) {
             startTopic(n, topicM[2].trim(), pageNo, blue || null);
@@ -373,7 +446,7 @@ const main = async () => {
           const glyphItem = line.items.find((i) => BULLET_RE.test(i.str.trim()) || BULLET_START_RE.test(i.str));
           topic.blocks.push({ x: (glyphItem ? glyphItem.x : line.x) - indentBase, glyph, spans: cleaned });
         } else {
-          const last = topic.blocks[topic.blocks.length - 1];
+          const last = [...topic.blocks].reverse().find((b) => b.imageRef == null);
           // continuation of the previous bullet if it's indented at or past its text
           if (last && line.x - indentBase > last.x + 4) {
             const tail = last.spans[last.spans.length - 1];
@@ -392,7 +465,22 @@ const main = async () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 
   // Indent levels: rank of the bullet's x among distinct bullet x positions in that topic.
+  let imageCount = 0;
+  if (topics.some((t) => t.images.length)) fs.mkdirSync(IMG_DIR, { recursive: true });
   for (const t of topics) {
+    // image placeholders -> images[].at (index among the kept blocks), then crop the files
+    const kept = [];
+    for (const b of t.blocks) {
+      if (b.imageRef != null) { t.images[b.imageRef].at = kept.filter((k) => k.spans.length).length; continue; }
+      kept.push(b);
+    }
+    t.blocks = kept;
+    t.images = t.images.map((im, k) => {
+      const name = `${SUBJECT.key}-p${im.page}-${String(t.order ?? topics.indexOf(t)).padStart(4, '0')}-${k}.png`;
+      cropImage(file, im.page, im.pageH, im.box, path.join(IMG_DIR, name));
+      imageCount++;
+      return { file: name, w: Math.round(im.box.x1 - im.box.x0), h: Math.round(im.box.y1 - im.box.y0), at: im.at ?? 0, page: im.page };
+    });
     const xs = [...new Set(t.blocks.filter((b) => b.glyph).map((b) => Math.round(b.x)))].sort((a, b) => a - b);
     const clusters = [];
     for (const x of xs) if (!clusters.length || x - clusters[clusters.length - 1] > 6) clusters.push(x);
@@ -405,6 +493,10 @@ const main = async () => {
     const text = t.blocks.map((b) => spansText(b.spans)).join('\n');
     t.pyqTags = [...new Set([...`${t.title}\n${text}`.matchAll(PYQ_RE)].map((m) => m[1].replace(/\s+/g, ' ').trim()))];
     t.title = fixText(t.title);
+    if (!ECON) {
+      const a = t.title.match(ANSWER_RE);
+      if (a) { t.answer = a[1].toUpperCase(); t.title = t.title.slice(a[0].length).trim(); }
+    }
     t.sourceTheme = fixText(t.sourceTheme || '');
     delete t.headRect;
     delete t.themeSeq;
@@ -416,13 +508,15 @@ const main = async () => {
     file: path.basename(file),
     parsedAt: new Date().toISOString(),
     pages: [from, to],
-    themes: ECONOMY_THEMES,
+    subject: SUBJECT.key,
+    themes: ECON ? ECONOMY_THEMES : SUBJECT.themes,
     stats: {
       topics: topics.length,
       bySource: topics.reduce((a, t) => ({ ...a, [t.source]: (a[t.source] || 0) + 1 }), {}),
       byTheme: topics.reduce((a, t) => ({ ...a, [t.themeKey]: (a[t.themeKey] || 0) + 1 }), {}),
       marks: topics.reduce((n, t) => n + t.blocks.reduce((m, b) => m + b.spans.filter((s) => s.m).length, 0), 0),
       pyqTagged: topics.filter((t) => t.pyqTags.length).length,
+      images: imageCount,
     },
     warnings: [...new Set(warnings)],
     topics,

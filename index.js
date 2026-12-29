@@ -20,6 +20,7 @@ import questionBankRoutes from './routes/questionBankRoutes.js';
 import toppersCopyRoutes from './routes/toppersCopyRoutes.js';
 import studyRoutes from './routes/studyRoutes.js';
 import economyRoutes from './routes/economyRoutes.js';
+import masterRoutes from './routes/masterRoutes.js';
 import syllabusRoutes from './routes/syllabusRoutes.js';
 import tdhRoutes from './routes/tdhRoutes.js';
 
@@ -94,6 +95,7 @@ app.use('/api/question-banks', questionBankRoutes);
 app.use('/api/toppers-copy', toppersCopyRoutes);
 app.use('/api/study', studyRoutes);
 app.use('/api/economy', economyRoutes);
+app.use('/api/master', masterRoutes);
 app.use('/api/syllabus', syllabusRoutes);
 app.use('/api/tdh', tdhRoutes);
 

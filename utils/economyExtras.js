@@ -11,6 +11,14 @@ import { runJsonExtraction } from './aiProvider.js';
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
+// Other Master File subjects get the same prompt with their own name and usual sources.
+const SUBJECT_OF_THEME = [[/^polity-/, 'Indian Polity', 'the Constitution / Supreme Court judgments / Acts of Parliament / well-known history'],
+  [/^env-/, 'Environment & Ecology', 'MoEFCC / IUCN / UNEP / official reports and conventions / well-known science']];
+const systemFor = (themeKey) => {
+  const hit = SUBJECT_OF_THEME.find(([re]) => re.test(themeKey || ''));
+  return hit ? EXTRAS_SYSTEM.replace('revising Economy', `revising ${hit[1]}`).replace('RBI / Budget / Economic Survey / well-known\n  history', hit[2]) : EXTRAS_SYSTEM;
+};
+
 const EXTRAS_SYSTEM = `You write short study add-ons for Indian UPSC aspirants revising Economy.
 You are given one topic from a revision master file. Do NOT repeat or rephrase the notes — add to them.
 Return JSON only: {"facts": [string], "research": string}
@@ -32,7 +40,7 @@ const notesOf = (t) =>
 // Draft extras for one EconomyTopic document and save them. Throws if the AI returns nothing usable.
 export const draftTopicExtras = async (t) => {
   const out = await runJsonExtraction({
-    system: EXTRAS_SYSTEM,
+    system: systemFor(t.themeKey),
     prompt: `Theme: ${t.themeKey}\nTopic: ${t.title}\n\nNotes:\n${notesOf(t)}`,
     maxOutputTokens: 1500,
     maxRetries: 3,

@@ -27,6 +27,15 @@ const blockSchema = new mongoose.Schema({
   spans: { type: [spanSchema], default: [] },
 }, { _id: false });
 
+// A diagram cropped from the PDF page (see the parser). `key` is its storage object name under
+// master-images/<subject>/; `at` = how many body blocks come before it; w / h = size on the page (pt).
+const imageSchema = new mongoose.Schema({
+  key: { type: String, required: true },
+  w: { type: Number, default: 0 },
+  h: { type: Number, default: 0 },
+  at: { type: Number, default: 0 },
+}, { _id: false });
+
 export const SOURCES = ['forum', 'partB', 'vision'];
 
 const economyTopicSchema = new mongoose.Schema({
@@ -38,7 +47,10 @@ const economyTopicSchema = new mongoose.Schema({
   order: { type: Number, default: 0 },             // position in the PDF; sorts topics within a theme
   pages: { type: [Number], default: [] },          // 1-based pages of the source PDF
   blocks: { type: [blockSchema], default: [] },
+  images: { type: [imageSchema], default: [] },
   pyqTags: { type: [String], default: [] },        // "CSE 2022", "CDS 2023 (I)" — as printed in the PDF
+  testRef: { type: String, default: null },        // other subjects: the test it came from ("TEST-22", "F-21")
+  answer: { type: String, default: null },         // other subjects: the test question's answer letter
   importKey: { type: String, required: true, unique: true },
 
   // Layered on by admins (optionally AI-drafted) — never overwritten by a re-import.
