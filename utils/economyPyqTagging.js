@@ -79,7 +79,9 @@ const questionText = (q, i) => {
 };
 
 // Tag one batch of QuizQuestion docs and save. Returns the number of questions placed.
-export const tagBatch = async (questions, catalogue, { subjectTitle = 'Economy', forceGemini = false } = {}) => {
+// When `scopeIds` (Set of topic ID strings belonging to this brand) is given, only IDs in that
+// scope are replaced — other brands' topic links on the same shared PYQ doc are preserved!
+export const tagBatch = async (questions, catalogue, { subjectTitle = 'Economy', forceGemini = false, scopeIds = null } = {}) => {
   const out = await runJsonExtraction({
     system: buildTagSystem(subjectTitle),
     prompt: `TOPICS\n${catalogue.text}\n\nQUESTIONS\n\n${questions.map(questionText).join('\n\n')}`,
@@ -96,29 +98,40 @@ export const tagBatch = async (questions, catalogue, { subjectTitle = 'Economy',
     const picks = (Array.isArray(r?.topics) ? r.topics : [])
       .slice(0, 3)
       .flatMap((title) => findGroups(catalogue, title));
-    const ids = [...new Set(picks.flatMap((g) => g.ids.map(String)))];
-    q.econTopics = confidence >= MIN_CONFIDENCE ? ids : [];
+    const newIds = [...new Set(picks.flatMap((g) => g.ids.map(String)))];
+    const picked = confidence >= MIN_CONFIDENCE ? newIds : [];
+    const keptOther = scopeIds ? (q.econTopics || []).map(String).filter((id) => !scopeIds.has(id)) : [];
+    q.econTopics = [...new Set([...keptOther, ...picked])];
     q.econTag = { by: 'ai', confidence: r ? confidence : 0, at: now };
     await q.save();
-    if (q.econTopics.length) placed += 1;
+    if (picked.length) placed += 1;
   }
   return placed;
 };
 
-// Questions a bulk run should tag: never-tagged ones (or ones with no topic yet); `retag` also redoes AI placements.
-// Admin placements are always left alone unless `includeUnplacedAdmin` is true.
-export const tagTargetFilter = ({ retag = false, pyqSubject = ECONOMY_PYQ_SUBJECT, includeEmpty = false } = {}) => ({
-  subject: pyqSubject,
-  ...(retag
-    ? { 'econTag.by': { $ne: 'admin' } }
-    : includeEmpty
-      ? { $or: [{ 'econTag.by': null }, { 'econTopics.0': { $exists: false } }] }
-      : { 'econTag.by': null }),
-});
+// Questions a bulk run should tag: never-tagged ones (or ones with no topic in this brand yet);
+// `retag` also redoes AI placements. Admin placements are always left alone.
+export const tagTargetFilter = ({ retag = false, pyqSubject = ECONOMY_PYQ_SUBJECT, includeEmpty = false, scopeTopicIds = null } = {}) => {
+  if (scopeTopicIds) {
+    if (retag) return { subject: pyqSubject, 'econTag.by': { $ne: 'admin' } };
+    return { subject: pyqSubject, econTopics: { $nin: scopeTopicIds } };
+  }
+  return {
+    subject: pyqSubject,
+    ...(retag
+      ? { 'econTag.by': { $ne: 'admin' } }
+      : includeEmpty
+        ? { $or: [{ 'econTag.by': null }, { 'econTopics.0': { $exists: false } }] }
+        : { 'econTag.by': null }),
+  };
+};
 
 // Run tagBatch over question ids. onProgress({ done, placed, failed, total }) after each batch.
-export const tagManyPyqs = async (ids, { onProgress, shouldStop, themeKeys, subjectTitle = 'Economy', forceGemini = false } = {}) => {
+export const tagManyPyqs = async (ids, { onProgress, shouldStop, themeKeys, subjectTitle = 'Economy', forceGemini = false, preserveOtherBrands = false } = {}) => {
   const catalogue = await buildCatalogue(themeKeys);
+  const scopeIds = preserveOtherBrands
+    ? new Set((await EconomyTopic.find({ themeKey: { $in: themeKeys } }).select('_id').lean()).map((t) => String(t._id)))
+    : null;
   const state = { total: ids.length, done: 0, placed: 0, failed: 0, errors: [], model: forceGemini ? 'gemini' : getActiveModelLabel() };
   if (!catalogue.groups.length) {
     state.failed = ids.length;
@@ -130,7 +143,7 @@ export const tagManyPyqs = async (ids, { onProgress, shouldStop, themeKeys, subj
     const chunk = ids.slice(i, i + BATCH);
     try {
       const qs = await QuizQuestion.find({ _id: { $in: chunk } }).sort({ seq: 1 });
-      state.placed += await tagBatch(qs, catalogue, { subjectTitle, forceGemini });
+      state.placed += await tagBatch(qs, catalogue, { subjectTitle, forceGemini, scopeIds });
       state.done += qs.length;
     } catch (e) {
       state.failed += chunk.length;
@@ -141,11 +154,11 @@ export const tagManyPyqs = async (ids, { onProgress, shouldStop, themeKeys, subj
   return state;
 };
 
-// ------------------------------------------------------------------------- background jobs (per subject)
+// ------------------------------------------------------------------------- background jobs (per subject/brand scope)
 const jobs = new Map();
 
-export const getPyqTagJob = (subjectKey = 'economy') => {
-  const job = jobs.get(subjectKey);
+export const getPyqTagJob = (scope = 'economy') => {
+  const job = jobs.get(scope);
   return job ? {
     running: job.running, total: job.total, done: job.done, placed: job.placed, failed: job.failed,
     errors: job.errors.slice(-5), startedAt: job.startedAt, finishedAt: job.finishedAt,
@@ -161,9 +174,13 @@ export const startPyqTagJob = async ({
   includeEmpty = false,
   limit = 0,
   forceGemini = false,
+  preserveOtherBrands = false,
 } = {}) => {
   if (jobs.get(subjectKey)?.running) throw Object.assign(new Error('A tagging job is already running'), { status: 409 });
-  let query = QuizQuestion.find(tagTargetFilter({ retag, pyqSubject, includeEmpty })).sort({ seq: 1 }).select('_id');
+  const scopeTopicIds = preserveOtherBrands && themeKeys
+    ? (await EconomyTopic.find({ themeKey: { $in: themeKeys } }).select('_id').lean()).map((t) => t._id)
+    : null;
+  let query = QuizQuestion.find(tagTargetFilter({ retag, pyqSubject, includeEmpty, scopeTopicIds })).sort({ seq: 1 }).select('_id');
   if (limit > 0) query = query.limit(limit);
   const ids = (await query.lean()).map((q) => q._id);
   const mine = { running: ids.length > 0, total: ids.length, done: 0, placed: 0, failed: 0, errors: [], startedAt: new Date(), finishedAt: ids.length ? null : new Date(), stopRequested: false };
@@ -173,6 +190,7 @@ export const startPyqTagJob = async ({
       themeKeys,
       subjectTitle,
       forceGemini,
+      preserveOtherBrands,
       shouldStop: () => mine.stopRequested,
       onProgress: (s) => Object.assign(mine, { done: s.done, placed: s.placed, failed: s.failed, errors: s.errors }),
     })
@@ -182,8 +200,8 @@ export const startPyqTagJob = async ({
   return getPyqTagJob(subjectKey);
 };
 
-export const stopPyqTagJob = (subjectKey = 'economy') => {
-  const job = jobs.get(subjectKey);
+export const stopPyqTagJob = (scope = 'economy') => {
+  const job = jobs.get(scope);
   if (job?.running) job.stopRequested = true;
   return !!job?.running;
 };

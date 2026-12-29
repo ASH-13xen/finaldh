@@ -11,23 +11,31 @@ export const PARTS = [
   { key: 'value', label: 'Value addition', hint: 'The "Value addition" boxes' },
   { key: 'answer', label: 'Answer label', hint: 'The "Answer (C)" tag of the test question' },
   { key: 'depth', label: 'Conceptual depth', hint: 'The "Conceptual depth" box' },
-  { key: 'peripheral', label: 'Peripheral knowledge', hint: 'The "Additional facts & peripheral knowledge" box and its maps' },
+  { key: 'additionalFacts', label: 'Additional facts', hint: 'The "Additional facts" box' },
+  { key: 'peripheral', label: 'Peripheral knowledge', hint: 'The "Peripheral knowledge" box and its maps' },
   { key: 'pyqConnect', label: 'PYQ connect', hint: 'The "PYQ connect" lines and the "Asked in" years' },
   { key: 'pyqs', label: 'PYQs', hint: 'Full UPSC questions on topics, theme practice and PYQ trends' },
 ];
 const KEYS = PARTS.map((p) => p.key);
 
-/** { notes: true, trap: false, … } for a subject. */
-export const getShow = async (subject = 'economy') => {
+/** { notes: true, trap: false, … } for a subject (+ optional brand inside it). */
+export const getShow = async (subject = 'economy', brand = 'default') => {
   const doc = await MasterSetting.findOne({ subject }).lean();
-  return Object.fromEntries(KEYS.map((k) => [k, doc?.show?.[k] !== false]));
+  const map = !brand || brand === 'default'
+    ? doc?.show
+    : (doc?.brands || []).find((b) => b.key === brand)?.show;
+  return Object.fromEntries(KEYS.map((k) => [k, map?.[k] !== false]));
 };
 
-export const setShow = async (subject, patch) => {
+export const setShow = async (subject, patch, brand = 'default') => {
+  const isDefault = !brand || brand === 'default';
   const set = {};
-  for (const k of KEYS) if (typeof patch?.[k] === 'boolean') set[`show.${k}`] = patch[k];
-  if (Object.keys(set).length) await MasterSetting.updateOne({ subject }, { $set: set }, { upsert: true });
-  return getShow(subject);
+  for (const k of KEYS) if (typeof patch?.[k] === 'boolean') set[isDefault ? `show.${k}` : `brands.$.show.${k}`] = patch[k];
+  if (Object.keys(set).length) {
+    if (isDefault) await MasterSetting.updateOne({ subject }, { $set: set }, { upsert: true });
+    else await MasterSetting.updateOne({ subject, 'brands.key': brand }, { $set: set });
+  }
+  return getShow(subject, brand);
 };
 
 // Box lines have their own switch; everything else in the body is the explanation.
@@ -47,6 +55,7 @@ export const applyShow = (t, show) => {
     answer: show.answer ? t.answer : null,
     pyqTags: show.pyqConnect ? t.pyqTags : [],
     facts: show.depth ? t.facts : [],
+    additionalFacts: show.additionalFacts ? (t.additionalFacts || '') : '',
     research: show.peripheral ? t.research : '',
     pyqCount: show.pyqs ? t.pyqCount : 0,
     pyqTypes: show.pyqs ? t.pyqTypes : null,
@@ -59,6 +68,7 @@ export const contentFilter = async (show, { admin = false } = {}) => {
   if (show.notes) return {};
   const extras = admin ? {} : { extrasStatus: 'published' };
   const or = [];
+  if (show.additionalFacts) or.push({ additionalFacts: { $nin: ['', null] }, ...extras });
   if (show.peripheral) or.push({ research: { $nin: ['', null] }, ...extras });
   if (show.depth) or.push({ 'facts.0': { $exists: true }, ...extras });
   if (show.trap) or.push({ 'blocks.box': 'trap' });

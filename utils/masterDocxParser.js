@@ -194,7 +194,7 @@ const readBox = (box, paras, re, topic) => {
  * Parse whichever of the 4 Word files were uploaded.
  * Returns { topics, discoveredThemes, pyqRows, warnings, stats }.
  */
-export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, pyqsArrangedPath, pyqsCompilationPath, imagesDir, existingTopics = [] }) => {
+export const parseMasterDocxBundle = ({ subjectKey, brand = 'default', notesPath, peripheralPath, pyqsArrangedPath, pyqsCompilationPath, imagesDir, existingTopics = [] }) => {
   const warnings = [];
   const discoveredThemes = [];
   const seenThemes = new Set();
@@ -211,7 +211,8 @@ export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, p
     try {
       const ext = path.extname(img.target).toLowerCase().replace('jpeg', 'jpg') || '.png';
       const name = `${docKey}_${path.basename(img.target, path.extname(img.target))}${ext}`;
-      fs.writeFileSync(path.join(imagesDir, name), unzip(filePath, `word/${img.target}`));
+      const zipPath = `word/${String(img.target || '').replace(/^\/?(?:word\/)+/i, '').replace(/^\/+/, '')}`;
+      fs.writeFileSync(path.join(imagesDir, name), unzip(filePath, zipPath));
       return { file: name, w: img.w, h: img.h, at };
     } catch (e) {
       warnings.push(`could not extract image ${img.target}: ${e.message}`);
@@ -233,9 +234,10 @@ export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, p
       if (el.kind === 'p') {
         const { text } = el;
         const isPlain = !el.style && el.list === null;
-        const s = isPlain && text.match(SUB_RE);
+        const isThemeLine = el.list === null && THEME_RE.test(text);
+        const s = (isPlain || el.style === 'Heading1' || el.style === 'Heading2') && el.list === null && text.match(SUB_RE);
         if (!inBody) {
-          if (isPlain && THEME_RE.test(text)) inBody = true;
+          if (isThemeLine) inBody = true;
           else {
             if (s) testsOf[s[1]] = [];
             const c = text.match(/^\d+\.\s*(.+?)\s*\*?\s*\(TEST\W?(\d+)\)$/);
@@ -243,7 +245,7 @@ export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, p
             continue;
           }
         }
-        if (isPlain && THEME_RE.test(text)) {
+        if (isThemeLine) {
           theme = text.match(THEME_RE)[1].trim();
           trackTheme(theme);
           t = null;
@@ -380,7 +382,9 @@ export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, p
   }
 
   // ---- 3. PYQs arranged by Master File topics (.docx)
-  const prefix = `${slugify(subjectKey).slice(0, 6) || 'mf'}-pyq`;
+  const subjSlug = slugify(subjectKey).slice(0, 6) || 'mf';
+  const brandSlug = brand && brand !== 'default' ? `-${slugify(brand).slice(0, 6)}` : '';
+  const prefix = `${subjSlug}${brandSlug}-pyq`;
   const pyqRows = [];
   const pyqByRef = new Map();
   const pyqByNorm = new Map();
@@ -407,6 +411,7 @@ export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, p
       if (/^(related|sub-theme) questions/i.test(text)) { t = null; q = null; state = ''; continue; }
       const h = text.match(/^(\d+\.\d+\.\d+)\s+\((\d{4})\)\s*(?:\[(\w+)\])?$/);
       if (h) {
+        if (q && !q.tick_answer) warnings.push(`PYQ missing Answer line: ${q.source_ref}`);
         q = {
           source_ref: `${prefix}:${h[1]}`,
           exam_source: `UPSC CSE ${h[2]}`,
@@ -426,6 +431,11 @@ export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, p
       if (state === 'connect' && text.startsWith('•')) continue;
       const see = text.match(/^See also Q (\S+)/);
       if (see) { seeAlso.push([see[1], t]); continue; }
+      const topicHeadLook = q && !q.tick_answer && Object.keys(q.options).length === 4 && text.match(/^(\d+)\.\s*(?:\([a-d]\)\s*)?(.+)$/i);
+      if (topicHeadLook) {
+        warnings.push(`PYQ missing Answer line: ${q.source_ref}`);
+        q = null;
+      }
       if (q && !q.tick_answer) {
         const a = text.match(/^Answer:\s*\(([a-d])\)/i);
         if (a) {
@@ -476,6 +486,7 @@ export const parseMasterDocxBundle = ({ subjectKey, notesPath, peripheralPath, p
       if (st && !/^\d+\.\d+\.\d+/.test(text)) { subtopic = st[2].trim(); continue; }
       const h = text.match(/^(\d+\.\d+\.\d+)\s+\((\d{4})\)\s*(?:\[(\w+)\])?$/);
       if (h) {
+        if (q && !q.tick_answer) warnings.push(`PYQ compilation missing Answer line: ${q.source_ref}`);
         q = {
           source_ref: `${prefix}:${h[1]}`,
           exam_source: `UPSC CSE ${h[2]}`,

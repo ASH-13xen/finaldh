@@ -1,6 +1,7 @@
-// economyExtras.js — AI drafts of the Economy Master File "value addition" per topic:
-// `facts` = "Conceptual depth" (green: the why/how behind the topic) + `research` = "Additional
-// facts & peripheral knowledge" (blue: crisp beyond-the-book lines).
+// economyExtras.js — AI drafts of the Master File add-on boxes per topic:
+// `facts` = "Conceptual depth" (teal: the why/how behind the topic)
+// `additionalFacts` = "Additional facts" (blue: latest official data, acts, committees, reports)
+// `research` = "Peripheral knowledge" (amber: linked concepts & beyond-the-book prelims facts).
 //
 // Always saved as extrasStatus 'draft' — an admin reviews and publishes. Used by the per-topic
 // admin button, the per-theme background job (Admin → Economy Data → Themes) and
@@ -28,14 +29,17 @@ const systemFor = (themeKey, subjectTitle) => {
 
 const EXTRAS_SYSTEM = `You write short study add-ons for Indian UPSC aspirants revising Economy.
 You are given one topic from a revision master file. Do NOT repeat or rephrase the notes — add to them.
-Return JSON only: {"facts": [string], "research": string}
+Return JSON only: {"facts": [string], "additionalFacts": string, "research": string}
 - facts ("Conceptual depth"): 2-3 lines that deepen understanding of the concept — the why and how
   behind it, cause and effect, how it links to a related concept; a well-known Indian or global
   episode or an everyday analogy is fine when it makes the idea click. One sentence each, max 30 words.
-- research ("Additional facts & peripheral knowledge"): 3-5 crisp lines (separate with \\n) of
-  "beyond the book" facts: the latest official data or rule change you are confident about, the
-  committee/report/act behind it, and related peripheral facts an aspirant should know.
-  Start each line with a short bold-free label like "Latest:", "Source:", "Related:".
+- additionalFacts ("Additional facts"): 2-4 crisp lines (separate with \\n) of concrete factual
+  add-ons directly tied to the topic: latest official data or rule change you are confident about,
+  the committee/report/act/body behind it, or key numbers. Start each line with a short bold-free
+  label like "Latest:", "Source:", "Data:".
+- research ("Peripheral knowledge"): 2-4 crisp lines (separate with \\n) of linked concepts,
+  related terms, Indian/global cases, or adjacent facts likely to be asked in Prelims.
+  Start each line with a short bold-free label like "Related:", "Example:", "Compare:".
   No "Mains angle" or answer-writing advice.
 - Accuracy first: use only widely documented facts (RBI / Budget / Economic Survey / well-known
   history). Never invent an event, allocation, date or number; if unsure, leave it out — fewer
@@ -55,12 +59,14 @@ export const draftTopicExtras = async (t, { subjectTitle, forceGemini = false, p
     forceProvider: forceGemini ? 'gemini' : undefined,
   });
   const facts = (Array.isArray(out?.facts) ? out.facts : []).map((f) => clip(String(f), 600)).filter(Boolean).slice(0, 5);
+  const additionalFacts = clip(typeof out?.additionalFacts === 'string' ? out.additionalFacts : '', 4000)
+    .split('\n').filter((l) => !/^\s*mains angle\s*:/i.test(l)).join('\n').trim();
   const research = clip(typeof out?.research === 'string' ? out.research : '', 4000)
     .split('\n').filter((l) => !/^\s*mains angle\s*:/i.test(l)).join('\n').trim();
-  if (!facts.length && !research) throw Object.assign(new Error('The AI returned nothing usable — try again'), { status: 502 });
-  if (!t.facts?.length) t.facts = facts;
-  if (!t.research) t.research = research;
-  else if (facts.length) t.facts = facts;
+  if (!facts.length && !additionalFacts && !research) throw Object.assign(new Error('The AI returned nothing usable — try again'), { status: 502 });
+  if (!t.facts?.length && facts.length) t.facts = facts;
+  if (!t.additionalFacts && additionalFacts) t.additionalFacts = additionalFacts;
+  if (!t.research && research) t.research = research;
   if (publish) t.extrasStatus = 'published';
   else if (t.extrasStatus !== 'published') t.extrasStatus = 'draft';
   await t.save();

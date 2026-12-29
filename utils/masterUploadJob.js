@@ -24,7 +24,7 @@ import QuizQuestion from '../models/QuizQuestion.js';
 import { parseMasterDocxBundle, extractDocxPlainText } from './masterDocxParser.js';
 import { importParsed, uploadParsedImages, normaliseParsed } from './economyImport.js';
 import { mapBankRow } from './bankImport.js';
-import { getSubjectAsync, registerSubjectThemes } from './masterSubjects.js';
+import { getSubjectAsync, registerSubjectThemes, DEFAULT_BRAND, normBrand, scopeKey } from './masterSubjects.js';
 import { isGeminiConfigured, runJsonExtraction } from './aiProvider.js';
 import { tagManyPyqs } from './economyPyqTagging.js';
 import { draftManyExtras } from './economyExtras.js';
@@ -59,9 +59,11 @@ const parseNotesWithGeminiFallback = async (notesPath, subjectTitle, onLog) => {
   if (!rawText.trim()) return { topics: [], discoveredThemes: [] };
   const chunks = [];
   const CHUNK_SIZE = 28000;
-  for (let i = 0; i < rawText.length && chunks.length < 8; i += CHUNK_SIZE) {
+  const MAX_CHUNKS = 8;
+  for (let i = 0; i < rawText.length && chunks.length < MAX_CHUNKS; i += CHUNK_SIZE) {
     chunks.push(rawText.slice(i, i + CHUNK_SIZE));
   }
+  const truncated = rawText.length > CHUNK_SIZE * MAX_CHUNKS;
   const themes = new Set();
   const topics = [];
   for (let i = 0; i < chunks.length; i++) {
@@ -112,11 +114,11 @@ const parseNotesWithGeminiFallback = async (notesPath, subjectTitle, onLog) => {
       });
     }
   }
-  return { topics, discoveredThemes: [...themes] };
+  return { topics, discoveredThemes: [...themes], truncated };
 };
 
-export const getUploadJob = (subjectKey) => {
-  const j = jobs.get(subjectKey);
+export const getUploadJob = (jobScope) => {
+  const j = jobs.get(jobScope);
   if (!j) return null;
   return {
     running: j.running,
@@ -131,8 +133,8 @@ export const getUploadJob = (subjectKey) => {
   };
 };
 
-export const stopUploadJob = (subjectKey) => {
-  const j = jobs.get(subjectKey);
+export const stopUploadJob = (jobScope) => {
+  const j = jobs.get(jobScope);
   if (j?.running) {
     j.stopRequested = true;
     return true;
@@ -142,11 +144,14 @@ export const stopUploadJob = (subjectKey) => {
 
 export const startMasterUploadJob = async ({
   subjectKey,
+  brand = DEFAULT_BRAND,
   files = {},
   options = {},
 }) => {
-  if (jobs.get(subjectKey)?.running) {
-    throw Object.assign(new Error('An upload/build job is already running for this subject'), { status: 409 });
+  const bKey = normBrand(brand);
+  const jobScope = scopeKey(subjectKey, bKey);
+  if (jobs.get(jobScope)?.running) {
+    throw Object.assign(new Error('An upload/build job is already running for this Master File'), { status: 409 });
   }
   const hasAnyFile = !!(files.notesPath || files.peripheralPath || files.pyqsArrangedPath || files.pyqsCompilationPath);
   if (!hasAnyFile) {
@@ -177,15 +182,15 @@ export const startMasterUploadJob = async ({
     finishedAt: null,
     stopRequested: false,
   };
-  jobs.set(subjectKey, job);
+  jobs.set(jobScope, job);
 
-  const imagesDir = fs.mkdtempSync(path.join(os.tmpdir(), `mf-${subjectKey}-`));
+  const imagesDir = fs.mkdtempSync(path.join(os.tmpdir(), `mf-${subjectKey}-${bKey}-`));
 
   // Run asynchronously so the HTTP request returns immediately and UI polls live progress.
   (async () => {
     try {
-      let subject = await getSubjectAsync(subjectKey);
-      if (!subject) throw new Error(`Unknown subject "${subjectKey}"`);
+      let subject = await getSubjectAsync(subjectKey, bKey);
+      if (!subject) throw new Error(`Unknown Master File "${subjectKey}" / "${bKey}"`);
 
       // Existing topics help match peripheral/PYQ-only uploads to topics already in Mongo.
       const existingTopics = await EconomyTopic.find({ themeKey: { $in: subject.themes.map((t) => t.key) }, hidden: false })
@@ -194,6 +199,7 @@ export const startMasterUploadJob = async ({
 
       const bundle = parseMasterDocxBundle({
         subjectKey,
+        brand: bKey,
         notesPath: files.notesPath,
         peripheralPath: files.peripheralPath,
         pyqsArrangedPath: files.pyqsArrangedPath,
@@ -207,7 +213,10 @@ export const startMasterUploadJob = async ({
       if (files.notesPath && bundle.topics.length === 0 && useGeminiFallback) {
         job.stage = 'gemini-parse';
         job.message = 'Notes layout did not match standard headings — asking Gemini to extract topics…';
-        const aiParsed = await parseNotesWithGeminiFallback(files.notesPath, subject.title, (m) => { job.message = m; });
+        const aiParsed = await parseNotesWithGeminiFallback(files.notesPath, subject.brandTitle || subject.title, (m) => { job.message = m; });
+        if (aiParsed.truncated) {
+          job.warnings.push('Gemini fallback parser processed only the first ~224,000 characters of notes.docx.');
+        }
         bundle.topics = aiParsed.topics;
         bundle.discoveredThemes = aiParsed.discoveredThemes;
         bundle.stats.topicsParsed = aiParsed.topics.length;
@@ -215,9 +224,15 @@ export const startMasterUploadJob = async ({
         bundle.stats.usedGeminiParser = true;
       }
 
-      // Register newly discovered themes for dynamic subjects
-      if (bundle.discoveredThemes.length && subject.isDynamic) {
-        subject = await registerSubjectThemes(subjectKey, bundle.discoveredThemes);
+      // Register newly discovered themes for dynamic subjects OR any custom brand Master File
+      if (bundle.discoveredThemes.length && (subject.isDynamic || bKey !== DEFAULT_BRAND)) {
+        subject = await registerSubjectThemes(subjectKey, bundle.discoveredThemes, bKey);
+      } else if (!subject.isDynamic && bKey === DEFAULT_BRAND && bundle.stats.usedGeminiParser && subject.themes.length) {
+        // Built-in default subject: map unmatched Gemini theme labels to the first theme so topics aren't silently dropped
+        const fallbackKey = subject.themes[0].key;
+        for (const tp of bundle.topics) {
+          if (!subject.themeForTopic({ title: tp.title, sourceTheme: tp.sourceTheme })) tp.themeKey = fallbackKey;
+        }
       }
 
       job.stats = { ...bundle.stats };
@@ -237,19 +252,25 @@ export const startMasterUploadJob = async ({
 
         job.stage = 'topics';
         job.message = `Saving ${bundle.topics.length} topics…`;
-        const topicReport = await importParsed(parsed, { subject: subject.key, mode, overwriteEdited });
-        job.stats.topics = topicReport;
+        const topicReport = await importParsed(parsed, { subject: subject.key, brand: bKey, subjectObj: subject, mode, overwriteEdited });
+        const { indexMap, ...publicTopicReport } = topicReport;
+        job.stats.topics = publicTopicReport;
+        if (topicReport.errors?.length) job.warnings.push(...topicReport.errors.slice(0, 10).map((e) => `Skipped topic: ${e}`));
 
-        const normResult = normaliseParsed(parsed, subject.key);
-        const keys = normResult.topics.map((t) => t.importKey);
-        bundle.topics.forEach((t, i) => { if (t.ref && keys[i]) keyOfRef.set(t.ref, keys[i]); });
+        // Build keyOfRef & extras using original row index map (safe even if some rows were skipped!)
+        const keys = [];
+        const extras = [];
+        bundle.topics.forEach((t, i) => {
+          const normDoc = indexMap?.get(i);
+          if (!normDoc?.importKey) return;
+          keys.push(normDoc.importKey);
+          if (t.ref) keyOfRef.set(t.ref, normDoc.importKey);
+          if (t.research) extras.push({ key: normDoc.importKey, research: t.research });
+        });
         const saved = await EconomyTopic.find({ importKey: { $in: keys } }).select('importKey').lean();
         idOfKey = new Map(saved.map((t) => [t.importKey, t._id]));
 
         // Save peripheral knowledge from the bundle onto imported topics
-        const extras = bundle.topics
-          .map((t, i) => ({ key: keys[i], research: t.research }))
-          .filter((x) => x.key && x.research);
         if (extras.length) {
           const er = await EconomyTopic.bulkWrite(extras.map((x) => ({
             updateOne: {
@@ -261,7 +282,7 @@ export const startMasterUploadJob = async ({
         }
 
         if (autoPublishThemes) {
-          const tKeys = [...new Set(normResult.topics.map((t) => t.themeKey))];
+          const tKeys = [...new Set([...(indexMap?.values() || [])].map((t) => t.themeKey))];
           await EconomyTheme.updateMany({ key: { $in: tKeys } }, { $set: { isPublished: true } });
         }
       } else if (bundle.peripheralPatches.length) {
@@ -292,8 +313,9 @@ export const startMasterUploadJob = async ({
         job.stats.peripheralWritten = written;
       }
 
-      // ---- PYQs (arranged + compilation)
+      // ---- PYQs (arranged + compilation) — shared bank per subject, topic IDs added for this brand
       const pyqSubject = subject.pyqSubject || `${subject.title} UPSC PYQs`;
+      const brandThemeKeys = subject.themes.map((t) => t.key);
       let unplacedPyqIds = [];
       if (bundle.pyqRows.length) {
         job.stage = 'pyqs';
@@ -326,15 +348,23 @@ export const startMasterUploadJob = async ({
                 $setOnInsert: {
                   whyCorrect,
                   aiStatus,
-                  econTopics: ids,
                   econTag: { by: ids.length ? 'admin' : null, confidence: null, at: ids.length ? new Date() : null },
                 },
+                ...(ids.length ? { $addToSet: { econTopics: { $each: ids } } } : {}),
               },
               upsert: true,
             },
           };
         });
         const r = await QuizQuestion.bulkWrite(ops, { ordered: false });
+        // Mark any existing untagged questions that just received arranged-PYQ topic links
+        const linkedRefs = good.filter((m) => resolveTopicIds(m.row.topics).length > 0).map((m) => m.doc.sourceRef).filter(Boolean);
+        if (linkedRefs.length) {
+          await QuizQuestion.updateMany(
+            { subject: pyqSubject, sourceRef: { $in: linkedRefs }, 'econTag.by': null },
+            { $set: { econTag: { by: 'admin', confidence: null, at: new Date() } } }
+          );
+        }
         job.stats.pyqs = {
           usable: good.length,
           skipped: mapped.filter((m) => m.skip).length,
@@ -343,11 +373,11 @@ export const startMasterUploadJob = async ({
           withTopicHeading: good.filter((m) => m.row.topics?.length).length,
         };
 
-        // Link each theme's PYQs tab to its sub-themes (only if admin hasn't linked another bank)
+        // Link each theme's PYQs tab to its sub-themes (from newly parsed topics OR existing topics for this brand)
         const themeOfSection = new Map();
-        for (const t of bundle.topics) {
+        for (const t of (bundle.topics.length ? bundle.topics : existingTopics)) {
           const secTitle = (t.section || '').replace(/^\S+\s/, '').trim();
-          const tKey = subject.themeForTopic({ title: t.title, sourceTheme: t.sourceTheme });
+          const tKey = t.themeKey || subject.themeForTopic({ title: t.title, sourceTheme: t.sourceTheme });
           if (secTitle && tKey) themeOfSection.set(secTitle, tKey);
         }
         const topicsOfTheme = {};
@@ -362,22 +392,24 @@ export const startMasterUploadJob = async ({
           );
         }
 
-        // Gather unplaced PYQs for the optional Gemini placement step
+        // Gather PYQs that have no topic yet in THIS brand for the optional Gemini placement step
+        const brandTopicIds = (await EconomyTopic.find({ themeKey: { $in: brandThemeKeys } }).select('_id').lean()).map((t) => t._id);
         unplacedPyqIds = (await QuizQuestion.find({
           subject: pyqSubject,
-          $or: [{ 'econTag.by': null }, { 'econTopics.0': { $exists: false } }],
+          econTopics: { $nin: brandTopicIds },
         }).select('_id').lean()).map((q) => q._id);
       }
 
-      // ---- Optional Gemini: place unplaced PYQs under Master File topics
-      if (!job.stopRequested && useGeminiPyqs && unplacedPyqIds.length > 0 && subject.themes.length > 0) {
+      // ---- Optional Gemini: place unplaced PYQs under THIS brand's topics (preserves other brands!)
+      if (!job.stopRequested && useGeminiPyqs && unplacedPyqIds.length > 0 && brandThemeKeys.length > 0) {
         job.stage = 'gemini-pyqs';
         job.message = `Gemini placing ${unplacedPyqIds.length} unplaced PYQs under topics…`;
         job.progress = { done: 0, total: unplacedPyqIds.length };
         const tagRes = await tagManyPyqs(unplacedPyqIds, {
-          themeKeys: subject.themes.map((t) => t.key),
+          themeKeys: brandThemeKeys,
           subjectTitle: subject.title,
           forceGemini: true,
+          preserveOtherBrands: true,
           shouldStop: () => job.stopRequested,
           onProgress: (s) => { job.progress = { done: s.done, total: s.total, placed: s.placed, failed: s.failed }; },
         });
@@ -386,11 +418,11 @@ export const startMasterUploadJob = async ({
       }
 
       // ---- Optional Gemini: draft Conceptual depth / Peripheral knowledge where missing
-      if (!job.stopRequested && useGeminiExtras && subject.themes.length > 0) {
+      if (!job.stopRequested && useGeminiExtras && brandThemeKeys.length > 0) {
         const missingIds = (await EconomyTopic.find({
-          themeKey: { $in: subject.themes.map((t) => t.key) },
+          themeKey: { $in: brandThemeKeys },
           hidden: false,
-          $or: [{ research: { $in: ['', null] } }, { 'facts.0': { $exists: false } }],
+          $or: [{ research: { $in: ['', null] } }, { additionalFacts: { $in: ['', null] } }, { 'facts.0': { $exists: false } }],
         }).sort({ order: 1 }).select('_id').lean()).map((t) => t._id);
         if (missingIds.length) {
           job.stage = 'gemini-extras';
@@ -411,7 +443,7 @@ export const startMasterUploadJob = async ({
       job.stage = job.stopRequested ? 'stopped' : 'done';
       job.message = job.stopRequested ? 'Stopped before finishing — saved items are kept.' : 'Master File build complete.';
     } catch (err) {
-      console.error(`master upload job (${subjectKey}) failed:`, err);
+      console.error(`master upload job (${jobScope}) failed:`, err);
       job.stage = 'failed';
       job.error = err.message || 'Upload failed';
       job.message = err.message || 'Upload failed';
@@ -423,5 +455,5 @@ export const startMasterUploadJob = async ({
     }
   })();
 
-  return getUploadJob(subjectKey);
+  return getUploadJob(jobScope);
 };

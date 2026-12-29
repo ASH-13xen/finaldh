@@ -12,7 +12,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { r2Client } from '../config/r2.js';
-import { getSubject } from './masterSubjects.js';
+import { getSubject, getSubjectAsync, DEFAULT_BRAND, normBrand } from './masterSubjects.js';
 
 export const imageStorageKey = (subject, key) => `master-images/${subject}/${key}`;
 
@@ -43,10 +43,16 @@ export const uploadParsedImages = async (parsed, dir, subject) => {
 const MAX_TOPICS = 5000;
 const clip = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
-// Economy keys predate the hub and stay unprefixed; other subjects' keys start with the subject.
-export const importKeyOf = (t, subject = 'economy') =>
-  [...(subject === 'economy' ? [] : [subject, t.testRef || '']), t.source, (t.sourceTheme || '').toLowerCase(), t.number ?? '', (t.title || '').toLowerCase()]
+// Economy default keys predate the hub and stay unprefixed; other subjects start with the subject;
+// non-default brand Master Files prefix with subject:brand so brands never collide.
+export const importKeyOf = (t, subject = 'economy', brand = DEFAULT_BRAND) => {
+  const b = normBrand(brand);
+  const head = b === DEFAULT_BRAND
+    ? (subject === 'economy' ? [] : [subject, t.testRef || ''])
+    : [`${subject}:${b}`, t.testRef || ''];
+  return [...head, t.source, (t.sourceTheme || '').toLowerCase(), t.number ?? '', (t.title || '').toLowerCase()]
     .join('|').replace(/\s+/g, ' ').slice(0, 400);
+};
 
 const cleanSpan = (s) => {
   if (!s || typeof s !== 'object') return null;
@@ -84,20 +90,23 @@ const cleanImages = (images) => (Array.isArray(images) ? images : [])
   .map((im) => ({ key: im.key, w: Math.max(0, Number(im.w) || 0), h: Math.max(0, Number(im.h) || 0), at: Math.max(0, parseInt(im.at, 10) || 0),
     ...(im.part === 'peripheral' ? { part: 'peripheral' } : {}), ...(im.caption ? { caption: clip(im.caption, 200) } : {}) }));
 
-// Validates + normalises; returns { topics, errors }.
-export const normaliseParsed = (parsed, subjectKey = 'economy') => {
+// Validates + normalises; returns { topics, errors, indexMap }.
+// `indexMap` maps each original row index i -> normalised topic (so callers never misalign on skipped rows).
+export const normaliseParsed = (parsed, subjectKey = 'economy', brand = DEFAULT_BRAND, subjectOverride = null) => {
   const errors = [];
-  const subject = getSubject(subjectKey);
-  if (!subject) return { topics: [], errors: [`Unknown subject "${subjectKey}"`] };
+  const bKey = normBrand(brand);
+  const subject = subjectOverride || getSubject(subjectKey);
+  if (!subject) return { topics: [], errors: [`Unknown subject "${subjectKey}"`], indexMap: new Map() };
   if (parsed?.subject && parsed.subject !== subject.key) {
-    return { topics: [], errors: [`This file was parsed for "${parsed.subject}", not "${subject.key}"`] };
+    return { topics: [], errors: [`This file was parsed for "${parsed.subject}", not "${subject.key}"`], indexMap: new Map() };
   }
   const rows = Array.isArray(parsed?.topics) ? parsed.topics : null;
-  if (!rows) return { topics: [], errors: ['JSON has no "topics" array — is this parse_economy_master.mjs output?'] };
-  if (rows.length > MAX_TOPICS) return { topics: [], errors: [`Too many topics (${rows.length})`] };
+  if (!rows) return { topics: [], errors: ['JSON has no "topics" array — is this parse_economy_master.mjs output?'], indexMap: new Map() };
+  if (rows.length > MAX_TOPICS) return { topics: [], errors: [`Too many topics (${rows.length})`], indexMap: new Map() };
   const themeKeys = new Set(subject.themes.map((t) => t.key));
   const topics = [];
   const seen = new Set();
+  const indexMap = new Map();
   rows.forEach((t, i) => {
     const title = clip(t?.title, 300).trim();
     if (!title) return errors.push(`#${i}: missing title`);
@@ -118,28 +127,31 @@ export const normaliseParsed = (parsed, subjectKey = 'economy') => {
       // a file whose images were never uploaded (no keys) leaves the stored images alone
       ...(Array.isArray(t.images) && t.images.some((im) => !im?.key) ? {} : { images: cleanImages(t.images) }),
       pyqTags: (Array.isArray(t.pyqTags) ? t.pyqTags : []).map((x) => clip(x, 60)).filter(Boolean).slice(0, 20),
-      ...(subject.key === 'economy' ? {} : {
+      ...(subject.key === 'economy' && bKey === DEFAULT_BRAND ? {} : {
         testRef: clip(t.testRef, 20) || null,
         answer: /^[A-D]$/.test(t.answer) ? t.answer : null,
       }),
     };
-    let key = importKeyOf(doc, subject.key);
+    const baseKey = importKeyOf(doc, subject.key, bKey);
+    let key = baseKey;
     // the same heading can legitimately repeat inside one part; disambiguate by occurrence
-    for (let n = 2; seen.has(key); n++) key = `${importKeyOf(doc, subject.key)}#${n}`;
+    for (let n = 2; seen.has(key); n++) key = `${baseKey}#${n}`;
     seen.add(key);
     doc.importKey = key;
     topics.push(doc);
+    indexMap.set(i, doc);
   });
-  return { topics, errors };
+  return { topics, errors, indexMap };
 };
 
-export const seedThemes = async (subjectKey = 'economy') => {
-  const subject = getSubject(subjectKey);
+export const seedThemes = async (subjectKey = 'economy', brand = DEFAULT_BRAND, subjectOverride = null) => {
+  const bKey = normBrand(brand);
+  const subject = subjectOverride || await getSubjectAsync(subjectKey, bKey);
   if (!subject?.themes?.length) return;
   await EconomyTheme.bulkWrite(subject.themes.map((t) => ({
     updateOne: {
       filter: { key: t.key },
-      update: { $setOnInsert: { key: t.key, title: t.title, order: t.order, subject: subject.key } },
+      update: { $setOnInsert: { key: t.key, title: t.title, order: t.order, subject: subject.key, brand: bKey } },
       upsert: true,
     },
   })));
@@ -148,11 +160,13 @@ export const seedThemes = async (subjectKey = 'economy') => {
 // mode 'merge' (default): upsert, leave topics missing from this parse alone.
 // mode 'replace': additionally hide topics that are no longer in the parse (never deletes —
 // students may have notes on them).
-export const importParsed = async (parsed, { subject = 'economy', mode = 'merge', overwriteEdited = false, dryRun = false } = {}) => {
-  const { topics, errors } = normaliseParsed(parsed, subject);
-  if (!topics.length) return { parsed: 0, created: 0, updated: 0, keptEdited: 0, hidden: 0, errors };
-  // only this subject's topics: a replace must never hide another subject's
-  const themeKeys = getSubject(subject).themes.map((t) => t.key);
+export const importParsed = async (parsed, { subject = 'economy', brand = DEFAULT_BRAND, subjectObj = null, mode = 'merge', overwriteEdited = false, dryRun = false } = {}) => {
+  const bKey = normBrand(brand);
+  const resolved = subjectObj || await getSubjectAsync(subject, bKey);
+  const { topics, errors, indexMap } = normaliseParsed(parsed, subject, bKey, resolved);
+  if (!topics.length) return { parsed: 0, created: 0, updated: 0, keptEdited: 0, hidden: 0, errors, indexMap };
+  // only this subject+brand's topics: a replace must never hide another subject's or brand's
+  const themeKeys = resolved.themes.map((t) => t.key);
   const existing = await EconomyTopic.find({ themeKey: { $in: themeKeys } }).select('importKey editedAt').lean();
   const byKey = new Map(existing.map((e) => [e.importKey, e]));
   const report = {
@@ -166,9 +180,9 @@ export const importParsed = async (parsed, { subject = 'economy', mode = 'merge'
   const incoming = new Set(topics.map((t) => t.importKey));
   const stale = mode === 'replace' ? existing.filter((e) => !incoming.has(e.importKey)) : [];
   report.hidden = stale.length;
-  if (dryRun || !topics.length) return report;
+  if (dryRun || !topics.length) return { ...report, indexMap };
 
-  await seedThemes(subject);
+  await seedThemes(subject, bKey, resolved);
   const ops = topics.map((t) => {
     const prev = byKey.get(t.importKey);
     const keepBody = prev?.editedAt && !overwriteEdited;
@@ -178,5 +192,5 @@ export const importParsed = async (parsed, { subject = 'economy', mode = 'merge'
   });
   for (let i = 0; i < ops.length; i += 500) await EconomyTopic.bulkWrite(ops.slice(i, i + 500), { ordered: false });
   if (stale.length) await EconomyTopic.updateMany({ _id: { $in: stale.map((s) => s._id) } }, { $set: { hidden: true } });
-  return report;
+  return { ...report, indexMap };
 };

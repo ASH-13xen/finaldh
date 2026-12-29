@@ -10,6 +10,15 @@ const themeDefSchema = new mongoose.Schema({
   order: { type: Number, default: 0 },
 }, { _id: false });
 
+const brandSchema = new mongoose.Schema({
+  key: { type: String, required: true },
+  title: { type: String, required: true },
+  blurb: { type: String, default: '' },
+  color: { type: String, default: '' },
+  show: { type: Map, of: Boolean, default: {} },
+  themes: { type: [themeDefSchema], default: [] },
+}, { timestamps: true, _id: false });
+
 const masterSettingSchema = new mongoose.Schema({
   subject: { type: String, required: true, unique: true },
   show: { type: Map, of: Boolean, default: {} },
@@ -20,6 +29,9 @@ const masterSettingSchema = new mongoose.Schema({
   color: { type: String, default: '' },
   pyqSubject: { type: String, default: '' },
   themes: { type: [themeDefSchema], default: [] },
+  // Additional coaching-brand Master Files inside this subject (e.g. Vajiram, PW).
+  // The root doc's show / themes represent the default Master File (brand = 'default').
+  brands: { type: [brandSchema], default: [] },
 }, { timestamps: true });
 
 export default mongoose.model('MasterSetting', masterSettingSchema);
