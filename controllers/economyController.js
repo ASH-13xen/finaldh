@@ -19,6 +19,7 @@
 //
 // Admin (/api/economy/admin/…)
 //   GET    /status                             counts + source PDF info
+//   GET    /visibility · PUT /visibility { notes: false, … }   which parts the subject shows
 //   GET    /topics?theme=&source=&q=&hidden=   topic list for editing
 //   PATCH  /topics/:id                         edit title/theme/body/facts/research/hidden
 //   POST   /topics/:id/ai-extras               AI-draft facts + research (saved as draft)
@@ -47,14 +48,17 @@ import SiteFile from '../models/SiteFile.js';
 import QuizQuestion from '../models/QuizQuestion.js';
 import User from '../models/User.js';
 import { ECONOMY_THEMES } from '../utils/economyThemes.js';
-import { MASTER_SUBJECTS, getSubject, themeSubjectFilter } from '../utils/masterSubjects.js';
-import { importParsed, seedThemes, IMAGE_KEY_RE, imageStorageKey } from '../utils/economyImport.js';
-import { assertAiConfigured, getActiveModelLabel } from '../utils/aiProvider.js';
+import { getAllSubjects, getSubject, createDynamicSubject, themeSubjectFilter } from '../utils/masterSubjects.js';
+import { importParsed, seedThemes, IMAGE_KEY_RE, imageStorageKey, imageType, blockExtras } from '../utils/economyImport.js';
+import { PARTS, getShow, setShow, applyShow, contentFilter, imageFilter } from '../utils/masterVisibility.js';
+import { assertAiConfigured, isGeminiConfigured, getActiveModelLabel } from '../utils/aiProvider.js';
 import { draftTopicExtras, startThemeExtrasJob, stopThemeExtrasJob, getExtrasJobs } from '../utils/economyExtras.js';
 import { ECONOMY_PYQ_SUBJECT, startPyqTagJob, stopPyqTagJob, getPyqTagJob } from '../utils/economyPyqTagging.js';
+import { startMasterUploadJob, getUploadJob, stopUploadJob } from '../utils/masterUploadJob.js';
 
-const subjectOf = (req) => getSubject(req.subject || 'economy');
+const subjectOf = (req) => req.subjectObj || getSubject(req.subject || 'economy');
 const themeKeysOf = (req) => subjectOf(req).themes.map((t) => t.key);
+const pyqSubjectOf = (req) => subjectOf(req).pyqSubject || (req.subject === 'economy' ? ECONOMY_PYQ_SUBJECT : `${subjectOf(req).title} UPSC PYQs`);
 const REVIEW_STEPS_DAYS = [1, 3, 7, 21];
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -91,6 +95,7 @@ const shapeTopic = (t, { admin = false } = {}) => {
     themeKey: t.themeKey,
     source: t.source,
     sourceTheme: t.sourceTheme,
+    section: t.section || '',
     number: t.number,
     title: t.title,
     pages: t.pages,
@@ -103,18 +108,45 @@ const shapeTopic = (t, { admin = false } = {}) => {
     research: showExtras ? t.research : '',
     extrasStatus: admin ? t.extrasStatus : undefined,
     pyqCount: t.pyqCount || 0,
+    pyqTypes: t.pyqTypes || null,
+    pyqYears: t.pyqYears || [],
   };
 };
 
-// How many Economy PYQs are placed under each of these topics: { topicId: n }.
-const pyqCountsFor = async (topicIds) => {
-  const rows = await QuizQuestion.aggregate([
-    { $match: { subject: ECONOMY_PYQ_SUBJECT, econTopics: { $in: topicIds } } },
-    { $unwind: '$econTopics' },
-    { $match: { econTopics: { $in: topicIds } } },
-    { $group: { _id: '$econTopics', n: { $sum: 1 } } },
-  ]);
-  return Object.fromEntries(rows.map((r) => [String(r._id), r.n]));
+const pyqYear = (q) => Number(String(q.examSource || '').match(/\b(19|20)\d{2}\b/)?.[0]) || null;
+const pyqType = (q) => (q.questionType === 'factual' ? 'factual' : 'conceptual');
+
+// The PYQs placed under each of these topics: { topicId: { pyqCount, pyqTypes, pyqYears } }.
+const pyqInfoFor = async (topicIds) => {
+  const wanted = new Set(topicIds.map(String));
+  const out = {};
+  for (const q of await QuizQuestion.find({ econTopics: { $in: topicIds } }).select('econTopics examSource questionType').lean()) {
+    for (const id of new Set(q.econTopics.map(String))) {
+      if (!wanted.has(id)) continue;
+      const o = (out[id] ||= { pyqCount: 0, pyqTypes: { conceptual: 0, factual: 0 }, pyqYears: [] });
+      o.pyqCount += 1;
+      o.pyqTypes[pyqType(q)] += 1;
+      if (pyqYear(q) && !o.pyqYears.includes(pyqYear(q))) o.pyqYears.push(pyqYear(q));
+    }
+  }
+  return out;
+};
+
+// The theme's heat map: every PYQ once, as { row, topicId, year, type }. A row is the sub-theme,
+// or the topic where a subject has no sub-themes (Economy). Questions filed under a sub-theme
+// only (theme.pyq) count too; they have no topicId.
+const pyqMixFor = async (theme, topics) => {
+  const byId = new Map(topics.map((t) => [String(t._id), t]));
+  const nameOf = (section) => section.replace(/^[\d.]+\s+/, '');
+  const sections = new Map(topics.filter((t) => t.section).map((t) => [nameOf(t.section), t.section]));
+  const loose = sections.size && theme.pyq?.subject
+    ? [{ subject: theme.pyq.subject, topic: { $in: theme.pyq.topics.filter((x) => sections.has(x)) }, 'econTopics.0': { $exists: false } }] : [];
+  const qs = await QuizQuestion.find({ $or: [{ econTopics: { $in: topics.map((t) => t._id) } }, ...loose] })
+    .select('econTopics topic examSource questionType').lean();
+  return qs.map((q) => {
+    const t = q.econTopics.map((id) => byId.get(String(id))).find(Boolean);
+    return { row: t ? t.section || t.title : sections.get(q.topic), topicId: t?._id || null, year: pyqYear(q), type: pyqType(q) };
+  });
 };
 
 // A PYQ as the student sees it before answering — same secrecy rule as quizController.
@@ -144,13 +176,15 @@ export const listThemes = async (req, res) => {
     const keys = themes.map((t) => t.key);
     const userId = new mongoose.Types.ObjectId(req.userId);
     const now = new Date();
+    const show = await getShow(req.subject);
+    const content = await contentFilter(show, { admin });
     const [counts, pyqCounts, mine, due, last] = await Promise.all([
       EconomyTopic.aggregate([
-        { $match: { themeKey: { $in: keys }, hidden: false } },
+        { $match: { themeKey: { $in: keys }, hidden: false, ...content } },
         { $group: { _id: { theme: '$themeKey', source: '$source' }, n: { $sum: 1 } } },
       ]),
       EconomyTopic.aggregate([
-        { $match: { themeKey: { $in: keys }, hidden: false, 'pyqTags.0': { $exists: true } } },
+        { $match: { themeKey: { $in: keys }, hidden: false, 'pyqTags.0': { $exists: show.pyqConnect } } },
         { $group: { _id: '$themeKey', n: { $sum: 1 } } },
       ]),
       EconomyProgress.aggregate([
@@ -173,6 +207,7 @@ export const listThemes = async (req, res) => {
     res.json({
       admin,
       resume,
+      show,
       themes: themes.map((th) => {
         const bySource = Object.fromEntries(counts.filter((c) => c._id.theme === th.key).map((c) => [c._id.source, c.n]));
         const progress = Object.fromEntries(mine.filter((c) => c._id.theme === th.key).map((c) => [c._id.status, c.n]));
@@ -184,8 +219,8 @@ export const listThemes = async (req, res) => {
           isPublished: th.isPublished,
           topicCount: Object.values(bySource).reduce((a, b) => a + b, 0),
           bySource,
-          pyqTopicCount: pyqCounts.find((c) => c._id === th.key)?.n || 0,
-          hasLinkedPyqs: !!(th.pyq?.subject && th.pyq?.topics?.length),
+          pyqTopicCount: (show.pyqConnect && pyqCounts.find((c) => c._id === th.key)?.n) || 0,
+          hasLinkedPyqs: show.pyqs && !!(th.pyq?.subject && th.pyq?.topics?.length),
           progress: { read: progress.read || 0, revised: progress.revised || 0, mastered: progress.mastered || 0 },
           due: due.find((d) => d._id === th.key)?.n || 0,
         };
@@ -213,60 +248,72 @@ const SECTION_CHAPTER = {
   inflation: 'inflation',
 };
 
-// GET /pyq-stats — how many Economy PYQs each syllabus chapter got, all years and per year.
-// A question's chapter: its syllabus placement, else its Master File topic's chapter, else its
-// bank section when that maps cleanly (SECTION_CHAPTER), else unplaced.
+// { key, title, visible, total, years: { 2023: 2, … }, types: { conceptual: { total, years }, factual: {…} } }
+const pyqTally = (rows) => {
+  const count = (list) => {
+    const years = {};
+    for (const r of list) if (r.year) years[r.year] = (years[r.year] || 0) + 1;
+    return { total: list.length, years };
+  };
+  return { ...count(rows), types: { conceptual: count(rows.filter((r) => r.type === 'conceptual')), factual: count(rows.filter((r) => r.type === 'factual')) } };
+};
+
+// Economy: the whole Economy bank. A question's chapter: its syllabus placement, else its Master
+// File topic's chapter, else its bank section when that maps cleanly (SECTION_CHAPTER), else ''.
+const economyPyqRows = async () => {
+  const qs = await QuizQuestion.find({ subject: ECONOMY_PYQ_SUBJECT })
+    .select('examSource syllabusTag econTopics sourceTopic topic questionType').lean();
+  const topicIds = [...new Set(qs.flatMap((q) => (q.econTopics || []).slice(0, 1).map(String)))];
+  const topics = await EconomyTopic.find({ _id: { $in: topicIds } }).select('themeKey').lean();
+  const themeOfTopic = new Map(topics.map((t) => [String(t._id), t.themeKey]));
+  const valid = new Set(ECONOMY_THEMES.map((t) => t.key));
+  return qs.map((q) => {
+    const chapter = q.syllabusTag?.chapter
+      || (q.econTopics?.length && themeOfTopic.get(String(q.econTopics[0])))
+      || SECTION_CHAPTER[String(q.sourceTopic || q.topic || '').trim().toLowerCase()] || '';
+    return { chapter: valid.has(chapter) ? chapter : '', type: pyqType(q), year: pyqYear(q) };
+  });
+};
+
+// Other subjects: the PYQs placed under the topics of the themes this user sees, plus those filed
+// under a sub-theme only (theme.pyq). A question under two themes counts in the first.
+const masterPyqRows = async (themes) => {
+  const topics = await EconomyTopic.find({ themeKey: { $in: themes.map((t) => t.key) }, hidden: false }).select('themeKey section').lean();
+  const themeOfTopic = new Map(topics.map((t) => [String(t._id), t.themeKey]));
+  const withSections = new Set(topics.filter((t) => t.section).map((t) => t.themeKey));
+  const linked = themes.filter((t) => withSections.has(t.key) && t.pyq?.subject && t.pyq.topics?.length);
+  const qs = await QuizQuestion.find({
+    $or: [
+      { econTopics: { $in: topics.map((t) => t._id) } },
+      ...linked.map((t) => ({ subject: t.pyq.subject, topic: { $in: t.pyq.topics }, 'econTopics.0': { $exists: false } })),
+    ],
+  }).select('subject topic econTopics examSource questionType').lean();
+  return qs.map((q) => ({
+    chapter: q.econTopics.map((id) => themeOfTopic.get(String(id))).find(Boolean)
+      || linked.find((t) => t.pyq.subject === q.subject && t.pyq.topics.includes(q.topic))?.key || '',
+    type: pyqType(q),
+    year: pyqYear(q),
+  }));
+};
+
+// GET /pyq-stats — how many PYQs each chapter / theme got, all years and per year.
 export const pyqStats = async (req, res) => {
   try {
-    if (!subjectOf(req).hasPyqBank) return res.json({ total: 0, firstYear: null, lastYear: null, placedBy: {}, types: { conceptual: 0, factual: 0 }, chapters: [] });
+    const subject = subjectOf(req);
+    if (!(await getShow(req.subject)).pyqs) return res.json({ total: 0, firstYear: null, lastYear: null, chapters: [] });
     const { themes } = await visibleThemeKeys(req.userId, req.subject);
     const visible = new Set(themes.map((t) => t.key));
-    const qs = await QuizQuestion.find({ subject: ECONOMY_PYQ_SUBJECT })
-      .select('examSource syllabusTag econTopics sourceTopic topic questionType').lean();
-    const topicIds = [...new Set(qs.flatMap((q) => (q.econTopics || []).slice(0, 1).map(String)))];
-    const topics = await EconomyTopic.find({ _id: { $in: topicIds } }).select('themeKey').lean();
-    const themeOfTopic = new Map(topics.map((t) => [String(t._id), t.themeKey]));
-    const valid = new Set(ECONOMY_THEMES.map((t) => t.key));
-
-    const rows = qs.map((q) => {
-      let chapter = q.syllabusTag?.chapter || '';
-      let by = chapter ? 'syllabus' : '';
-      if (!chapter && q.econTopics?.length) { chapter = themeOfTopic.get(String(q.econTopics[0])) || ''; by = chapter ? 'topic' : ''; }
-      if (!chapter) { chapter = SECTION_CHAPTER[String(q.sourceTopic || q.topic || '').trim().toLowerCase()] || ''; by = chapter ? 'section' : ''; }
-      if (!valid.has(chapter)) { chapter = ''; by = ''; }
-      const type = q.questionType === 'factual' ? 'factual' : 'conceptual';
-      return { chapter, by, type, year: Number(String(q.examSource || '').match(/\b(19|20)\d{2}\b/)?.[0]) || null };
-    });
-
+    const rows = subject.key === 'economy' ? await economyPyqRows() : await masterPyqRows(themes);
     const years = rows.map((r) => r.year).filter(Boolean);
+    // Economy lists all its chapters; elsewhere a student doesn't see the names of draft themes
+    const chapters = subject.key === 'economy' ? ECONOMY_THEMES : themes;
     res.json({
       total: rows.length,
       firstYear: years.length ? Math.min(...years) : null,
       lastYear: years.length ? Math.max(...years) : null,
-      placedBy: rows.reduce((a, r) => ({ ...a, [r.by || 'none']: (a[r.by || 'none'] || 0) + 1 }), {}),
-      types: { conceptual: rows.filter((r) => r.type === 'conceptual').length, factual: rows.filter((r) => r.type === 'factual').length },
-      // [{ key, title, visible, total, years: { 2023: 2, … }, types: { conceptual: { total, years }, factual: {…} } }];
       // key '' = not yet placed
-      chapters: [...ECONOMY_THEMES.map((t) => ({ key: t.key, title: t.title })), { key: '', title: 'Not yet placed' }].map((c) => {
-        const mine = rows.filter((r) => r.chapter === c.key);
-        const tally = (list) => {
-          const years = {};
-          for (const r of list) if (r.year) years[r.year] = (years[r.year] || 0) + 1;
-          return { total: list.length, years };
-        };
-        const all = tally(mine);
-        return {
-          key: c.key,
-          title: c.title,
-          visible: !!c.key && visible.has(c.key),
-          total: all.total,
-          years: all.years,
-          types: {
-            conceptual: tally(mine.filter((r) => r.type === 'conceptual')),
-            factual: tally(mine.filter((r) => r.type === 'factual')),
-          },
-        };
-      }),
+      chapters: [...chapters.map((t) => ({ key: t.key, title: t.title })), { key: '', title: 'Not yet placed' }]
+        .map((c) => ({ ...c, visible: !!c.key && visible.has(c.key), ...pyqTally(rows.filter((r) => r.chapter === c.key)) })),
     });
   } catch (err) {
     sendError(res, err, 'Failed to load PYQ stats');
@@ -284,16 +331,20 @@ const loadVisibleTheme = async (userId, key, subject = 'economy') => {
 export const getTheme = async (req, res) => {
   try {
     const { admin, theme } = await loadVisibleTheme(req.userId, req.params.key, req.subject);
-    const topics = await EconomyTopic.find({ themeKey: theme.key, hidden: false }).sort({ order: 1 }).lean();
+    const show = await getShow(req.subject);
+    const topics = await EconomyTopic.find({ themeKey: theme.key, hidden: false, ...(await contentFilter(show, { admin })) }).sort({ order: 1 }).lean();
     const ids = topics.map((t) => t._id);
-    const [progress, pyqCounts] = await Promise.all([
+    const [progress, pyqInfo, pyqMix] = await Promise.all([
       EconomyProgress.find({ user: req.userId, topic: { $in: ids } }).lean(),
-      pyqCountsFor(ids),
+      pyqInfoFor(ids),
+      show.pyqs ? pyqMixFor(theme, topics) : [],
     ]);
     res.json({
       admin,
+      show,
       theme: { key: theme.key, title: theme.title, description: theme.description, isPublished: theme.isPublished, pyq: theme.pyq },
-      topics: topics.map((t) => shapeTopic({ ...t, pyqCount: pyqCounts[String(t._id)] }, { admin })),
+      pyqMix,
+      topics: topics.map((t) => shapeTopic(applyShow({ ...t, ...pyqInfo[String(t._id)] }, show), { admin })),
       progress: Object.fromEntries(progress.map((p) => [String(p.topic), shapeProgress(p)])),
     });
   } catch (err) {
@@ -308,8 +359,10 @@ export const getTopic = async (req, res) => {
     const t = await EconomyTopic.findById(req.params.id).lean();
     if (!t || t.hidden) return res.status(404).json({ error: 'Topic not found' });
     const { admin } = await loadVisibleTheme(req.userId, t.themeKey, req.subject);
-    const pyqCounts = await pyqCountsFor([t._id]);
-    res.json({ topic: shapeTopic({ ...t, pyqCount: pyqCounts[String(t._id)] }, { admin }) });
+    const show = await getShow(req.subject);
+    if (!(await EconomyTopic.exists({ $and: [{ _id: t._id }, await contentFilter(show, { admin })] }))) return res.status(404).json({ error: 'Topic not found' });
+    const pyqInfo = await pyqInfoFor([t._id]);
+    res.json({ topic: shapeTopic(applyShow({ ...t, ...pyqInfo[String(t._id)] }, show), { admin }) });
   } catch (err) {
     sendError(res, err, 'Failed to load topic');
   }
@@ -322,7 +375,8 @@ export const getTopicPyqs = async (req, res) => {
     const t = await EconomyTopic.findById(req.params.id).select('themeKey hidden').lean();
     if (!t || t.hidden) return res.status(404).json({ error: 'Topic not found' });
     await loadVisibleTheme(req.userId, t.themeKey, req.subject);
-    const qs = await QuizQuestion.find({ subject: ECONOMY_PYQ_SUBJECT, econTopics: t._id }).lean();
+    if (!(await getShow(req.subject)).pyqs) return res.json({ pyqs: [] });
+    const qs = await QuizQuestion.find({ econTopics: t._id }).lean();
     // newest exam first
     const year = (q) => Number(String(q.examSource).match(/\d{4}/)?.[0]) || 0;
     qs.sort((a, b) => year(b) - year(a) || a.seq - b.seq);
@@ -336,12 +390,12 @@ export const getTopicPyqs = async (req, res) => {
 export const checkPyq = async (req, res) => {
   try {
     if (!isId(req.params.id)) return res.status(404).json({ error: 'Question not found' });
-    const q = await QuizQuestion.findOne({ _id: req.params.id, subject: ECONOMY_PYQ_SUBJECT, 'econTopics.0': { $exists: true } })
+    const q = await QuizQuestion.findOne({ _id: req.params.id, 'econTopics.0': { $exists: true } })
       .select('correctKey whyCorrect econTopics').lean();
     if (!q) return res.status(404).json({ error: 'Question not found' });
     const { themes } = await visibleThemeKeys(req.userId, req.subject);
     const ok = await EconomyTopic.exists({ _id: { $in: q.econTopics }, hidden: false, themeKey: { $in: themes.map((th) => th.key) } });
-    if (!ok) return res.status(404).json({ error: 'Question not found' });
+    if (!ok || !(await getShow(req.subject)).pyqs) return res.status(404).json({ error: 'Question not found' });
     const key = String(req.body?.key || '').toUpperCase();
     res.json({ correct: key === q.correctKey, correctKey: q.correctKey, whyCorrect: q.whyCorrect || '' });
   } catch (err) {
@@ -353,8 +407,9 @@ export const checkPyq = async (req, res) => {
 export const getThemePyqs = async (req, res) => {
   try {
     const { theme } = await loadVisibleTheme(req.userId, req.params.key, req.subject);
+    const show = await getShow(req.subject);
     let linked = null;
-    if (theme.pyq?.subject && theme.pyq?.topics?.length) {
+    if (show.pyqs && theme.pyq?.subject && theme.pyq?.topics?.length) {
       const rows = await QuizQuestion.aggregate([
         { $match: { subject: theme.pyq.subject, topic: { $in: theme.pyq.topics } } },
         { $group: { _id: '$topic', n: { $sum: 1 } } },
@@ -364,7 +419,7 @@ export const getThemePyqs = async (req, res) => {
         topics: theme.pyq.topics.map((t) => ({ topic: t, count: rows.find((r) => r._id === t)?.n || 0 })).filter((t) => t.count),
       };
     }
-    const tagged = await EconomyTopic.find({ themeKey: theme.key, hidden: false, 'pyqTags.0': { $exists: true } })
+    const tagged = !show.pyqConnect ? [] : await EconomyTopic.find({ themeKey: theme.key, hidden: false, 'pyqTags.0': { $exists: true } })
       .sort({ order: 1 }).select('title number source pyqTags').lean();
     res.json({ linked, tagged });
   } catch (err) {
@@ -379,11 +434,19 @@ export const searchTopics = async (req, res) => {
     if (q.length < 2) return res.json({ results: [] });
     const { admin, themes } = await visibleThemeKeys(req.userId, req.subject);
     const rx = new RegExp(escapeRegex(q), 'i');
-    const rows = await EconomyTopic.find({
+    const show = await getShow(req.subject);
+    const hits = await EconomyTopic.find({
       themeKey: { $in: themes.map((t) => t.key) },
       hidden: false,
-      $or: [{ title: rx }, { 'blocks.spans.t': rx }, { pyqTags: rx }],
-    }).sort({ order: 1 }).limit(60).select('themeKey title number source blocks pyqTags').lean();
+      $and: [await contentFilter(show, { admin })],
+      $or: [{ title: rx }, { 'blocks.spans.t': rx }, { 'blocks.cells.spans.t': rx }, { pyqTags: rx }, { research: rx, ...(admin ? {} : { extrasStatus: 'published' }) }],
+    }).sort({ order: 1 }).limit(show.notes ? 60 : 300).select('themeKey title number source blocks pyqTags research').lean();
+    // a match inside a hidden part must not show up
+    const lineOf = (b) => (b.cells?.length ? b.cells.map((c) => c.spans.map((s) => s.t || '').join('')).join(' · ') : b.spans.map((s) => s.t || '').join(''));
+    const rows = hits.map((t) => applyShow(t, show)).map((t) => ({
+      ...t,
+      lines: [...t.blocks.map(lineOf), ...(t.research || '').replace(/\*\*/g, '').split('\n')],
+    })).filter((t) => rx.test(t.title) || t.pyqTags.some((x) => rx.test(x)) || t.lines.some((l) => rx.test(l))).slice(0, 60);
     const titleOf = Object.fromEntries(themes.map((t) => [t.key, t.title]));
     res.json({
       admin,
@@ -391,8 +454,7 @@ export const searchTopics = async (req, res) => {
         .map((t) => {
           const inTitle = rx.test(t.title);
           let snippet = '';
-          for (const b of t.blocks) {
-            const text = b.spans.map((s) => s.t || '').join('');
+          for (const text of t.lines) {
             const i = text.search(rx);
             if (i >= 0) { snippet = `${i > 40 ? '…' : ''}${text.slice(Math.max(0, i - 40), i + 100)}`; break; }
           }
@@ -408,14 +470,14 @@ export const searchTopics = async (req, res) => {
 // GET /revision — due (or overdue) topics, oldest first.
 export const revisionQueue = async (req, res) => {
   try {
-    const { themes } = await visibleThemeKeys(req.userId, req.subject);
+    const { admin, themes } = await visibleThemeKeys(req.userId, req.subject);
     const rows = await EconomyProgress.find({
       user: req.userId,
       themeKey: { $in: themes.map((t) => t.key) },
       status: { $ne: 'mastered' },
       nextReviewAt: { $lte: new Date() },
     }).sort({ nextReviewAt: 1 }).limit(100).lean();
-    const topics = await EconomyTopic.find({ _id: { $in: rows.map((r) => r.topic) }, hidden: false })
+    const topics = await EconomyTopic.find({ _id: { $in: rows.map((r) => r.topic) }, hidden: false, $and: [await contentFilter(await getShow(req.subject), { admin })] })
       .select('themeKey title number source').lean();
     const byId = new Map(topics.map((t) => [String(t._id), t]));
     const titleOf = Object.fromEntries(themes.map((t) => [t.key, t.title]));
@@ -495,7 +557,7 @@ export const getSourcePage = async (req, res) => {
     const page = parseInt(req.params.page, 10);
     // only pages that hold a topic of a theme this user can see
     const { themes } = await visibleThemeKeys(req.userId, req.subject);
-    const ok = await EconomyTopic.exists({ themeKey: { $in: themes.map((t) => t.key) }, hidden: false, pages: page });
+    const ok = (await getShow(req.subject)).notes && await EconomyTopic.exists({ themeKey: { $in: themes.map((t) => t.key) }, hidden: false, pages: page });
     if (!ok) return res.status(404).json({ error: 'Page not available' });
     const src = await loadSourcePdf(subjectOf(req).sourcePdfKey);
     if (!src) return res.status(404).json({ error: 'The source PDF has not been uploaded yet' });
@@ -519,10 +581,11 @@ export const getTopicImage = async (req, res) => {
     const { key } = req.params;
     if (!IMAGE_KEY_RE.test(key)) return res.status(404).json({ error: 'Image not found' });
     const { themes } = await visibleThemeKeys(req.userId, req.subject);
-    const ok = await EconomyTopic.exists({ themeKey: { $in: themes.map((t) => t.key) }, hidden: false, 'images.key': key });
+    const allowed = imageFilter(key, await getShow(req.subject));
+    const ok = allowed && await EconomyTopic.exists({ themeKey: { $in: themes.map((t) => t.key) }, hidden: false, ...allowed });
     if (!ok) return res.status(404).json({ error: 'Image not found' });
     const obj = await r2Client.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: imageStorageKey(subjectOf(req).key, key) }));
-    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Type', imageType(key));
     res.setHeader('Cache-Control', 'private, max-age=86400');
     res.send(Buffer.from(await obj.Body.transformToByteArray()));
   } catch (err) {
@@ -562,10 +625,46 @@ export const adminStatus = async (req, res) => {
       sourcePdf: pdf ? { originalName: pdf.originalName, pageCount: pdf.pageCount, size: pdf.size, updatedAt: pdf.updatedAt } : null,
       banks: banks.map((b) => ({ subject: b._id, topics: b.topics.filter(Boolean).sort() })).sort((a, b) => a.subject.localeCompare(b.subject)),
       ai: getActiveModelLabel(),
-      subject: { key: subjectOf(req).key, title: subjectOf(req).title, hasPyqBank: subjectOf(req).hasPyqBank },
+      geminiReady: isGeminiConfigured(),
+      uploadJob: getUploadJob(subjectOf(req).key),
+      subject: {
+        key: subjectOf(req).key,
+        title: subjectOf(req).title,
+        isDynamic: !!subjectOf(req).isDynamic,
+        pyqSubject: pyqSubjectOf(req),
+        hasPyqBank: true,
+      },
     });
   } catch (err) {
     sendError(res, err, 'Failed to load status');
+  }
+};
+
+// GET /admin/visibility — the parts, whether each is shown, how many topics have it, and how many
+// topics students would see with the current switches
+export const adminVisibility = async (req, res) => {
+  try {
+    if (!(await adminOnly(req, res))) return;
+    const show = req.method === 'PUT' ? await setShow(subjectOf(req).key, req.body) : await getShow(req.subject);
+    const base = { themeKey: { $in: themeKeysOf(req) }, hidden: false };
+    const has = {
+      notes: { blocks: { $elemMatch: { box: { $nin: ['trap', 'value', 'pyq'] } } } },
+      trap: { 'blocks.box': 'trap' },
+      value: { 'blocks.box': 'value' },
+      answer: { answer: { $ne: null } },
+      depth: { 'facts.0': { $exists: true } },
+      peripheral: { research: { $nin: ['', null] } },
+      pyqConnect: { $or: [{ 'blocks.box': 'pyq' }, { 'pyqTags.0': { $exists: true } }] },
+      pyqs: { _id: { $in: await QuizQuestion.distinct('econTopics') } },
+    };
+    const [total, visible, ...counts] = await Promise.all([
+      EconomyTopic.countDocuments(base),
+      EconomyTopic.countDocuments({ ...base, ...(await contentFilter(show)) }),
+      ...PARTS.map((p) => EconomyTopic.countDocuments({ ...base, ...has[p.key] })),
+    ]);
+    res.json({ total, visible, parts: PARTS.map((p, i) => ({ ...p, on: show[p.key], topics: counts[i] })) });
+  } catch (err) {
+    sendError(res, err, 'Failed to load the show / hide settings');
   }
 };
 
@@ -583,7 +682,7 @@ export const adminListTopics = async (req, res) => {
     const q = clip(req.query.q, 100);
     if (q) {
       const rx = new RegExp(escapeRegex(q), 'i');
-      filter.$or = [{ title: rx }, { 'blocks.spans.t': rx }, { sourceTheme: rx }];
+      filter.$or = [{ title: rx }, { 'blocks.spans.t': rx }, { 'blocks.cells.spans.t': rx }, { sourceTheme: rx }];
     }
     const topics = await EconomyTopic.find(filter).sort({ order: 1 }).limit(1000).lean();
     res.json({ topics: topics.map((t) => ({ ...shapeTopic(t, { admin: true }), hidden: t.hidden, editedAt: t.editedAt, importKey: t.importKey })) });
@@ -592,18 +691,21 @@ export const adminListTopics = async (req, res) => {
   }
 };
 
+const cleanEditedSpans = (spans) => (Array.isArray(spans) ? spans : []).slice(0, 200).map((s) => {
+  const o = { t: typeof s?.t === 'string' ? s.t.slice(0, 4000) : '' };
+  if (s?.b) o.b = 1;
+  if (['g', 'c', 'y'].includes(s?.hl)) o.hl = s.hl;
+  if (['ok', 'no'].includes(s?.m)) { o.m = s.m; o.t = ''; }
+  return o;
+}).filter((s) => s.t || s.m);
+
 const cleanEditedBlocks = (blocks) => (Array.isArray(blocks) ? blocks : []).slice(0, 300).map((b) => ({
   level: Math.max(0, Math.min(3, Number(b?.level) || 0)),
   glyph: typeof b?.glyph === 'string' ? b.glyph.slice(0, 4) : null,
   heading: !!b?.heading,
-  spans: (Array.isArray(b?.spans) ? b.spans : []).slice(0, 200).map((s) => {
-    const o = { t: typeof s?.t === 'string' ? s.t.slice(0, 4000) : '' };
-    if (s?.b) o.b = 1;
-    if (['g', 'c', 'y'].includes(s?.hl)) o.hl = s.hl;
-    if (['ok', 'no'].includes(s?.m)) { o.m = s.m; o.t = ''; }
-    return o;
-  }).filter((s) => s.t || s.m),
-})).filter((b) => b.spans.length);
+  spans: cleanEditedSpans(b?.spans),
+  ...blockExtras(b, cleanEditedSpans),
+})).filter((b) => b.spans.length || b.cells);
 
 // PATCH /admin/topics/:id
 export const adminUpdateTopic = async (req, res) => {
@@ -760,14 +862,63 @@ export const adminUploadSourcePdf = async (req, res) => {
   }
 };
 
+// ---------------------------------------------------------------- admin: direct .docx upload + Gemini build
+
+// POST /admin/upload-docx  (multipart: notes, peripheral, pyqsArranged, pyqsCompilation)
+export const adminUploadDocxBundle = async (req, res) => {
+  try {
+    if (!(await adminOnly(req, res))) return;
+    const f = req.files || {};
+    const files = {
+      notesPath: f.notes?.[0]?.path || null,
+      peripheralPath: f.peripheral?.[0]?.path || null,
+      pyqsArrangedPath: f.pyqsArranged?.[0]?.path || null,
+      pyqsCompilationPath: f.pyqsCompilation?.[0]?.path || null,
+    };
+    const b = req.body || {};
+    const bool = (v, def = false) => (v === undefined ? def : v === true || v === 'true' || v === '1' || v === 'on');
+    const job = await startMasterUploadJob({
+      subjectKey: subjectOf(req).key,
+      files,
+      options: {
+        mode: b.mode === 'replace' ? 'replace' : 'merge',
+        overwriteEdited: bool(b.overwriteEdited, false),
+        overwriteExtras: bool(b.overwriteExtras, false),
+        autoPublishThemes: bool(b.autoPublishThemes, false),
+        useGeminiPyqs: bool(b.useGeminiPyqs, true),
+        useGeminiFallback: bool(b.useGeminiFallback, true),
+        useGeminiExtras: bool(b.useGeminiExtras, false),
+      },
+    });
+    res.status(202).json({ job });
+  } catch (err) {
+    // Clean up multer temp files on sync validation error
+    const all = Object.values(req.files || {}).flat();
+    for (const file of all) fs.unlink(file.path).catch(() => {});
+    sendError(res, err, 'Failed to start upload job');
+  }
+};
+
+// GET /admin/upload-docx
+export const adminGetUploadDocxStatus = async (req, res) => {
+  if (!(await adminOnly(req, res))) return;
+  res.json({ job: getUploadJob(subjectOf(req).key), geminiReady: isGeminiConfigured() });
+};
+
+// POST /admin/upload-docx/stop
+export const adminStopUploadDocx = async (req, res) => {
+  if (!(await adminOnly(req, res))) return;
+  res.json({ stopping: stopUploadJob(subjectOf(req).key) });
+};
+
 // ---------------------------------------------------------------- admin: PYQ placement
 
-const placementSummary = async () => {
+const placementSummary = async (pyqSubject) => {
   const [total, placed, untagged, admin] = await Promise.all([
-    QuizQuestion.countDocuments({ subject: ECONOMY_PYQ_SUBJECT }),
-    QuizQuestion.countDocuments({ subject: ECONOMY_PYQ_SUBJECT, 'econTopics.0': { $exists: true } }),
-    QuizQuestion.countDocuments({ subject: ECONOMY_PYQ_SUBJECT, 'econTag.by': null }),
-    QuizQuestion.countDocuments({ subject: ECONOMY_PYQ_SUBJECT, 'econTag.by': 'admin' }),
+    QuizQuestion.countDocuments({ subject: pyqSubject }),
+    QuizQuestion.countDocuments({ subject: pyqSubject, 'econTopics.0': { $exists: true } }),
+    QuizQuestion.countDocuments({ subject: pyqSubject, 'econTag.by': null }),
+    QuizQuestion.countDocuments({ subject: pyqSubject, 'econTag.by': 'admin' }),
   ]);
   return { total, placed, untagged, unplaced: total - placed - untagged, byAdmin: admin };
 };
@@ -776,7 +927,8 @@ const placementSummary = async () => {
 export const adminListPyqs = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
-    const filter = { subject: ECONOMY_PYQ_SUBJECT };
+    const pyqSubject = pyqSubjectOf(req);
+    const filter = { subject: pyqSubject };
     const st = req.query.status;
     if (st === 'placed') filter['econTopics.0'] = { $exists: true };
     else if (st === 'unplaced') Object.assign(filter, { 'econTopics.0': { $exists: false }, 'econTag.by': { $ne: null } });
@@ -791,13 +943,14 @@ export const adminListPyqs = async (req, res) => {
     }
     const [qs, sections] = await Promise.all([
       QuizQuestion.find(filter).sort({ seq: 1 }).limit(500).lean(),
-      QuizQuestion.distinct('topic', { subject: ECONOMY_PYQ_SUBJECT }),
+      QuizQuestion.distinct('topic', { subject: pyqSubject }),
     ]);
     const topicIds = [...new Set(qs.flatMap((x) => x.econTopics.map(String)))];
     const topics = await EconomyTopic.find({ _id: { $in: topicIds } }).select('themeKey title source number').lean();
     const byId = Object.fromEntries(topics.map((t) => [String(t._id), t]));
     res.json({
-      summary: await placementSummary(),
+      pyqSubject,
+      summary: await placementSummary(pyqSubject),
       sections,
       pyqs: qs.map((x) => ({
         ...shapePyq(x),
@@ -818,7 +971,8 @@ export const adminPlacePyq = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
     if (!isId(req.params.id)) return res.status(404).json({ error: 'Question not found' });
-    const q = await QuizQuestion.findOne({ _id: req.params.id, subject: ECONOMY_PYQ_SUBJECT });
+    const pyqSubject = pyqSubjectOf(req);
+    const q = await QuizQuestion.findOne({ _id: req.params.id, subject: pyqSubject });
     if (!q) return res.status(404).json({ error: 'Question not found' });
     const ids = (Array.isArray(req.body?.topicIds) ? req.body.topicIds : []).filter(isId).slice(0, 10);
     const found = await EconomyTopic.find({ _id: { $in: ids } }).select('_id themeKey title source number').lean();
@@ -831,13 +985,23 @@ export const adminPlacePyq = async (req, res) => {
   }
 };
 
-// POST /admin/pyq-tagging { retag, limit }
+// POST /admin/pyq-tagging { retag, limit, includeEmpty }
 export const adminStartPyqTagging = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
-    try { assertAiConfigured(); } catch (e) { return res.status(503).json({ error: e.message }); }
+    try { assertAiConfigured({ provider: 'gemini' }); } catch (e) { return res.status(503).json({ error: e.message }); }
     const limit = Math.max(0, Math.min(1000, parseInt(req.body?.limit, 10) || 0));
-    const job = await startPyqTagJob({ retag: !!req.body?.retag, limit });
+    const subject = subjectOf(req);
+    const job = await startPyqTagJob({
+      subjectKey: subject.key,
+      pyqSubject: pyqSubjectOf(req),
+      themeKeys: themeKeysOf(req),
+      subjectTitle: subject.title,
+      retag: !!req.body?.retag,
+      includeEmpty: !!req.body?.includeEmpty,
+      limit,
+      forceGemini: true,
+    });
     res.json({ job, model: getActiveModelLabel() });
   } catch (err) {
     sendError(res, err, 'Failed to start tagging');
@@ -847,14 +1011,15 @@ export const adminStartPyqTagging = async (req, res) => {
 // POST /admin/pyq-tagging/stop
 export const adminStopPyqTagging = async (req, res) => {
   if (!(await adminOnly(req, res))) return;
-  res.json({ stopping: stopPyqTagJob() });
+  res.json({ stopping: stopPyqTagJob(subjectOf(req).key) });
 };
 
 // GET /admin/pyq-tagging
 export const adminPyqTaggingStatus = async (req, res) => {
   try {
     if (!(await adminOnly(req, res))) return;
-    res.json({ job: getPyqTagJob(), summary: await placementSummary(), model: getActiveModelLabel() });
+    const subject = subjectOf(req);
+    res.json({ job: getPyqTagJob(subject.key), summary: await placementSummary(pyqSubjectOf(req)), model: getActiveModelLabel() });
   } catch (err) {
     sendError(res, err, 'Failed to load tagging status');
   }
@@ -862,23 +1027,28 @@ export const adminPyqTaggingStatus = async (req, res) => {
 
 // ---------------------------------------------------------------- Master File hub
 
-// GET /api/master/subjects — the hub's cards: every subject with its published chapters, topic
-// count and my progress. Admins also see subjects with nothing published yet.
+// GET /api/master/subjects — the hub's cards: every subject (built-in + admin-created) with its
+// published chapters, topic count and my progress. Admins also see subjects with nothing published yet.
 export const listMasterSubjects = async (req, res) => {
   try {
     const admin = await isAdminUser(req.userId);
     const userId = new mongoose.Types.ObjectId(req.userId);
-    const out = await Promise.all(Object.values(MASTER_SUBJECTS).map(async (s) => {
+    const allSubjects = await getAllSubjects();
+    const out = await Promise.all(allSubjects.map(async (s) => {
       const themes = await EconomyTheme.find({ ...themeSubjectFilter(s.key), ...(admin ? {} : { isPublished: true }) }).select('key isPublished').lean();
       const keys = themes.map((t) => t.key);
+      const content = await contentFilter(await getShow(s.key), { admin });
       const [topicCount, done, due] = await Promise.all([
-        keys.length ? EconomyTopic.countDocuments({ themeKey: { $in: keys }, hidden: false }) : 0,
+        keys.length ? EconomyTopic.countDocuments({ themeKey: { $in: keys }, hidden: false, ...content }) : 0,
         keys.length ? EconomyProgress.countDocuments({ user: userId, themeKey: { $in: keys } }) : 0,
         keys.length ? EconomyProgress.countDocuments({ user: userId, themeKey: { $in: keys }, status: { $ne: 'mastered' }, nextReviewAt: { $lte: new Date() } }) : 0,
       ]);
       return {
         key: s.key,
         title: s.title,
+        blurb: s.blurb || '',
+        color: s.color || '',
+        isDynamic: !!s.isDynamic,
         themeCount: themes.length,
         publishedCount: themes.filter((t) => t.isPublished).length,
         topicCount,
@@ -890,10 +1060,39 @@ export const listMasterSubjects = async (req, res) => {
     let topicSubject = null;
     if (isId(req.query.topic)) {
       const t = await EconomyTopic.findById(req.query.topic).select('themeKey').lean();
-      topicSubject = t ? Object.values(MASTER_SUBJECTS).find((s) => s.themes.some((th) => th.key === t.themeKey))?.key || null : null;
+      topicSubject = t ? allSubjects.find((s) => s.themes.some((th) => th.key === t.themeKey))?.key || null : null;
     }
     res.json({ admin, topicSubject, subjects: admin ? out : out.filter((s) => s.topicCount > 0) });
   } catch (err) {
     sendError(res, err, 'Failed to load Master Files');
+  }
+};
+
+// POST /api/master/subjects — admin creates a new subject for the Master File hub
+export const adminCreateMasterSubject = async (req, res) => {
+  try {
+    if (!(await adminOnly(req, res))) return;
+    const created = await createDynamicSubject({
+      title: req.body?.title,
+      key: req.body?.key,
+      blurb: req.body?.blurb,
+      color: req.body?.color,
+    });
+    res.status(201).json({
+      subject: {
+        key: created.key,
+        title: created.title,
+        blurb: created.blurb,
+        color: created.color,
+        isDynamic: true,
+        themeCount: created.themes.length,
+        publishedCount: 0,
+        topicCount: 0,
+        done: 0,
+        due: 0,
+      },
+    });
+  } catch (err) {
+    sendError(res, err, 'Failed to create subject');
   }
 };

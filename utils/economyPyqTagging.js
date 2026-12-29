@@ -13,17 +13,18 @@
 
 import EconomyTopic from '../models/EconomyTopic.js';
 import QuizQuestion from '../models/QuizQuestion.js';
+import { ECONOMY_THEMES } from './economyThemes.js';
 import { runJsonExtraction, getActiveModelLabel } from './aiProvider.js';
 
 export const ECONOMY_PYQ_SUBJECT = 'Economy';
 const BATCH = 15;
 const MIN_CONFIDENCE = 0.5;
 
-const TAG_SYSTEM = `You file Indian UPSC Prelims Economy PYQs under the topics of a revision master file.
+const buildTagSystem = (subjectTitle = 'Economy') => `You file Indian UPSC Prelims ${subjectTitle} PYQs under the topics of a revision master file.
 You get a list of topic titles (grouped under "# theme" lines) and a batch of questions with their correct answers.
 For each question pick the topics whose notes a student should read to answer it — the concept the
 question actually tests, not every word it mentions. Pick 1 topic normally, up to 3 when the question
-genuinely spans several (e.g. one statement on CRR and one on SLR). If no topic fits, return an empty list.
+genuinely spans several (e.g. two statements testing two separate concepts). If no topic fits, return an empty list.
 Copy each topic title exactly as it appears in the list.
 Return JSON only: {"results": [{"q": <question number>, "topics": ["<exact topic title>", ...], "confidence": <0..1>}]}
 confidence = how sure you are that the first topic is right.`;
@@ -31,8 +32,8 @@ confidence = how sure you are that the first topic is right.`;
 const normTitle = (t) => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 
 // Topic catalogue for the prompt: one line per distinct title, mapped back to every copy.
-export const buildCatalogue = async () => {
-  const topics = await EconomyTopic.find({ hidden: false }).sort({ themeKey: 1, order: 1 }).select('_id themeKey title').lean();
+export const buildCatalogue = async (themeKeys = ECONOMY_THEMES.map((t) => t.key)) => {
+  const topics = await EconomyTopic.find({ hidden: false, themeKey: { $in: themeKeys } }).sort({ themeKey: 1, order: 1 }).select('_id themeKey title').lean();
   const groups = [];
   const byKey = new Map();
   for (const t of topics) {
@@ -78,12 +79,13 @@ const questionText = (q, i) => {
 };
 
 // Tag one batch of QuizQuestion docs and save. Returns the number of questions placed.
-export const tagBatch = async (questions, catalogue) => {
+export const tagBatch = async (questions, catalogue, { subjectTitle = 'Economy', forceGemini = false } = {}) => {
   const out = await runJsonExtraction({
-    system: TAG_SYSTEM,
+    system: buildTagSystem(subjectTitle),
     prompt: `TOPICS\n${catalogue.text}\n\nQUESTIONS\n\n${questions.map(questionText).join('\n\n')}`,
-    maxOutputTokens: 2000,
+    maxOutputTokens: 2500,
     maxRetries: 3,
+    forceProvider: forceGemini ? 'gemini' : undefined,
   });
   const results = Array.isArray(out?.results) ? out.results : [];
   const now = new Date();
@@ -103,22 +105,32 @@ export const tagBatch = async (questions, catalogue) => {
   return placed;
 };
 
-// Questions a bulk run should tag: never-tagged ones; `retag` also redoes AI placements.
-// Admin placements are always left alone.
-export const tagTargetFilter = ({ retag = false } = {}) => ({
-  subject: ECONOMY_PYQ_SUBJECT,
-  ...(retag ? { 'econTag.by': { $ne: 'admin' } } : { 'econTag.by': null }),
+// Questions a bulk run should tag: never-tagged ones (or ones with no topic yet); `retag` also redoes AI placements.
+// Admin placements are always left alone unless `includeUnplacedAdmin` is true.
+export const tagTargetFilter = ({ retag = false, pyqSubject = ECONOMY_PYQ_SUBJECT, includeEmpty = false } = {}) => ({
+  subject: pyqSubject,
+  ...(retag
+    ? { 'econTag.by': { $ne: 'admin' } }
+    : includeEmpty
+      ? { $or: [{ 'econTag.by': null }, { 'econTopics.0': { $exists: false } }] }
+      : { 'econTag.by': null }),
 });
 
 // Run tagBatch over question ids. onProgress({ done, placed, failed, total }) after each batch.
-export const tagManyPyqs = async (ids, { onProgress, shouldStop } = {}) => {
-  const catalogue = await buildCatalogue();
-  const state = { total: ids.length, done: 0, placed: 0, failed: 0, errors: [], model: getActiveModelLabel() };
+export const tagManyPyqs = async (ids, { onProgress, shouldStop, themeKeys, subjectTitle = 'Economy', forceGemini = false } = {}) => {
+  const catalogue = await buildCatalogue(themeKeys);
+  const state = { total: ids.length, done: 0, placed: 0, failed: 0, errors: [], model: forceGemini ? 'gemini' : getActiveModelLabel() };
+  if (!catalogue.groups.length) {
+    state.failed = ids.length;
+    state.errors.push({ error: 'No Master File topics exist yet for this subject' });
+    onProgress?.(state);
+    return state;
+  }
   for (let i = 0; i < ids.length && !shouldStop?.(); i += BATCH) {
     const chunk = ids.slice(i, i + BATCH);
     try {
       const qs = await QuizQuestion.find({ _id: { $in: chunk } }).sort({ seq: 1 });
-      state.placed += await tagBatch(qs, catalogue);
+      state.placed += await tagBatch(qs, catalogue, { subjectTitle, forceGemini });
       state.done += qs.length;
     } catch (e) {
       state.failed += chunk.length;
@@ -129,34 +141,49 @@ export const tagManyPyqs = async (ids, { onProgress, shouldStop } = {}) => {
   return state;
 };
 
-// ------------------------------------------------------------------------- background job
-// One in-process job (lost on restart — placed questions stay placed, so just start it again).
-let job = null;
+// ------------------------------------------------------------------------- background jobs (per subject)
+const jobs = new Map();
 
-export const getPyqTagJob = () => job && {
-  running: job.running, total: job.total, done: job.done, placed: job.placed, failed: job.failed,
-  errors: job.errors.slice(-5), startedAt: job.startedAt, finishedAt: job.finishedAt,
+export const getPyqTagJob = (subjectKey = 'economy') => {
+  const job = jobs.get(subjectKey);
+  return job ? {
+    running: job.running, total: job.total, done: job.done, placed: job.placed, failed: job.failed,
+    errors: job.errors.slice(-5), startedAt: job.startedAt, finishedAt: job.finishedAt,
+  } : null;
 };
 
-export const startPyqTagJob = async ({ retag = false, limit = 0 } = {}) => {
-  if (job?.running) throw Object.assign(new Error('A tagging job is already running'), { status: 409 });
-  let query = QuizQuestion.find(tagTargetFilter({ retag })).sort({ seq: 1 }).select('_id');
+export const startPyqTagJob = async ({
+  subjectKey = 'economy',
+  pyqSubject = ECONOMY_PYQ_SUBJECT,
+  themeKeys,
+  subjectTitle = 'Economy',
+  retag = false,
+  includeEmpty = false,
+  limit = 0,
+  forceGemini = false,
+} = {}) => {
+  if (jobs.get(subjectKey)?.running) throw Object.assign(new Error('A tagging job is already running'), { status: 409 });
+  let query = QuizQuestion.find(tagTargetFilter({ retag, pyqSubject, includeEmpty })).sort({ seq: 1 }).select('_id');
   if (limit > 0) query = query.limit(limit);
   const ids = (await query.lean()).map((q) => q._id);
-  job = { running: ids.length > 0, total: ids.length, done: 0, placed: 0, failed: 0, errors: [], startedAt: new Date(), finishedAt: ids.length ? null : new Date(), stopRequested: false };
-  const mine = job;
+  const mine = { running: ids.length > 0, total: ids.length, done: 0, placed: 0, failed: 0, errors: [], startedAt: new Date(), finishedAt: ids.length ? null : new Date(), stopRequested: false };
+  jobs.set(subjectKey, mine);
   if (ids.length) {
     tagManyPyqs(ids, {
+      themeKeys,
+      subjectTitle,
+      forceGemini,
       shouldStop: () => mine.stopRequested,
       onProgress: (s) => Object.assign(mine, { done: s.done, placed: s.placed, failed: s.failed, errors: s.errors }),
     })
       .catch((e) => mine.errors.push({ error: e.message }))
       .finally(() => Object.assign(mine, { running: false, finishedAt: new Date() }));
   }
-  return getPyqTagJob();
+  return getPyqTagJob(subjectKey);
 };
 
-export const stopPyqTagJob = () => {
+export const stopPyqTagJob = (subjectKey = 'economy') => {
+  const job = jobs.get(subjectKey);
   if (job?.running) job.stopRequested = true;
   return !!job?.running;
 };

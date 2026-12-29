@@ -13,10 +13,17 @@ const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
 // Other Master File subjects get the same prompt with their own name and usual sources.
 const SUBJECT_OF_THEME = [[/^polity-/, 'Indian Polity', 'the Constitution / Supreme Court judgments / Acts of Parliament / well-known history'],
-  [/^env-/, 'Environment & Ecology', 'MoEFCC / IUCN / UNEP / official reports and conventions / well-known science']];
-const systemFor = (themeKey) => {
+  [/^env-/, 'Environment & Ecology', 'MoEFCC / IUCN / UNEP / official reports and conventions / well-known science'],
+  [/^geo-/, 'Geography', 'Census / Survey of India / IMD / USGS / official reports / well-known science']];
+const systemFor = (themeKey, subjectTitle) => {
   const hit = SUBJECT_OF_THEME.find(([re]) => re.test(themeKey || ''));
-  return hit ? EXTRAS_SYSTEM.replace('revising Economy', `revising ${hit[1]}`).replace('RBI / Budget / Economic Survey / well-known\n  history', hit[2]) : EXTRAS_SYSTEM;
+  if (hit) {
+    return EXTRAS_SYSTEM.replace('revising Economy', `revising ${hit[1]}`).replace('RBI / Budget / Economic Survey / well-known\n  history', hit[2]);
+  }
+  if (subjectTitle && subjectTitle !== 'Economy') {
+    return EXTRAS_SYSTEM.replace('revising Economy', `revising ${subjectTitle}`).replace('RBI / Budget / Economic Survey / well-known\n  history', 'official government reports / NCERT / standard UPSC textbooks / well-known facts');
+  }
+  return EXTRAS_SYSTEM;
 };
 
 const EXTRAS_SYSTEM = `You write short study add-ons for Indian UPSC aspirants revising Economy.
@@ -34,24 +41,28 @@ Return JSON only: {"facts": [string], "research": string}
   history). Never invent an event, allocation, date or number; if unsure, leave it out — fewer
   items is fine. No markdown.`;
 
+const spansText = (spans) => spans.map((s) => (s.m === 'ok' ? '[correct] ' : s.m === 'no' ? '[wrong] ' : s.t)).join('');
 const notesOf = (t) =>
-  t.blocks.map((b) => `${'  '.repeat(b.level)}- ${b.spans.map((s) => (s.m === 'ok' ? '[correct] ' : s.m === 'no' ? '[wrong] ' : s.t)).join('')}`).join('\n');
+  t.blocks.map((b) => `${'  '.repeat(b.level)}- ${b.cells?.length ? b.cells.map((c) => spansText(c.spans)).join(' | ') : spansText(b.spans)}`).join('\n');
 
 // Draft extras for one EconomyTopic document and save them. Throws if the AI returns nothing usable.
-export const draftTopicExtras = async (t) => {
+export const draftTopicExtras = async (t, { subjectTitle, forceGemini = false, publish = false } = {}) => {
   const out = await runJsonExtraction({
-    system: systemFor(t.themeKey),
+    system: systemFor(t.themeKey, subjectTitle),
     prompt: `Theme: ${t.themeKey}\nTopic: ${t.title}\n\nNotes:\n${notesOf(t)}`,
     maxOutputTokens: 1500,
     maxRetries: 3,
+    forceProvider: forceGemini ? 'gemini' : undefined,
   });
   const facts = (Array.isArray(out?.facts) ? out.facts : []).map((f) => clip(String(f), 600)).filter(Boolean).slice(0, 5);
   const research = clip(typeof out?.research === 'string' ? out.research : '', 4000)
     .split('\n').filter((l) => !/^\s*mains angle\s*:/i.test(l)).join('\n').trim();
   if (!facts.length && !research) throw Object.assign(new Error('The AI returned nothing usable — try again'), { status: 502 });
-  t.facts = facts;
-  t.research = research;
-  t.extrasStatus = 'draft';
+  if (!t.facts?.length) t.facts = facts;
+  if (!t.research) t.research = research;
+  else if (facts.length) t.facts = facts;
+  if (publish) t.extrasStatus = 'published';
+  else if (t.extrasStatus !== 'published') t.extrasStatus = 'draft';
   await t.save();
   return t;
 };
@@ -66,7 +77,7 @@ export const bulkTargetFilter = (themeKey, { redraft = false } = {}) => ({
 
 // Run draftTopicExtras over a list of topic ids with a small worker pool.
 // onProgress({ done, failed, total, lastError }) after each topic.
-export const draftManyExtras = async (ids, { concurrency = 3, onProgress, shouldStop } = {}) => {
+export const draftManyExtras = async (ids, { concurrency = 3, onProgress, shouldStop, subjectTitle, forceGemini = false, publish = false } = {}) => {
   const state = { total: ids.length, done: 0, failed: 0, errors: [] };
   let next = 0;
   const worker = async () => {
@@ -75,7 +86,7 @@ export const draftManyExtras = async (ids, { concurrency = 3, onProgress, should
       try {
         const t = await EconomyTopic.findById(id);
         if (!t) throw new Error('topic disappeared');
-        await draftTopicExtras(t);
+        await draftTopicExtras(t, { subjectTitle, forceGemini, publish });
         state.done += 1;
       } catch (e) {
         state.failed += 1;
