@@ -54,12 +54,12 @@ export const getActiveModelLabel = () => {
 };
 
 /**
- * Throws a clear error if the active provider has no API key configured.
+ * Throws a clear error if the active (or specified) provider has no API key configured.
  * Call this once before kicking off a long job so it fails fast instead of
  * dying on the first chunk.
  */
-export const assertAiConfigured = () => {
-  const provider = getActiveProvider();
+export const assertAiConfigured = ({ provider: override } = {}) => {
+  const provider = override || getActiveProvider();
   if (provider === 'claude') {
     if (!process.env.ANTHROPIC_API_KEY) {
       throw new Error(
@@ -70,10 +70,15 @@ export const assertAiConfigured = () => {
     const key = process.env.GEMINI_API_KEY;
     if (!key || key === 'your_gemini_api_key_here') {
       throw new Error(
-        'AI_PROVIDER=gemini but GEMINI_API_KEY is not set in the backend environment.'
+        'GEMINI_API_KEY is not set in the backend environment.'
       );
     }
   }
+};
+
+export const isGeminiConfigured = () => {
+  const key = process.env.GEMINI_API_KEY;
+  return !!key && key !== 'your_gemini_api_key_here';
 };
 
 // ---------------------------------------------------------------------------
@@ -126,8 +131,9 @@ const geminiClient = () => {
   return _geminiClient;
 };
 
-const runGemini = async ({ prompt, system, pdfBase64, mimeType, maxOutputTokens }) => {
-  const model = geminiClient().getGenerativeModel({
+const runGemini = async ({ prompt, system, pdfBase64, mimeType, maxOutputTokens, apiKey }) => {
+  const client = apiKey ? new GoogleGenerativeAI(apiKey) : geminiClient();
+  const model = client.getGenerativeModel({
     model: process.env.AI_MODEL_GEMINI || DEFAULT_GEMINI_MODEL,
     // Gemini has no separate "system" role in this SDK version — prepend it.
     systemInstruction: system || undefined,
@@ -229,19 +235,21 @@ export const runJsonExtraction = async ({
   maxOutputTokens,
   maxRetries = MAX_RETRIES,
   initialDelayMs = INITIAL_RETRY_DELAY_MS,
+  forceProvider,
+  apiKey,
 } = {}) => {
   if (!prompt || typeof prompt !== 'string') {
     throw new Error('runJsonExtraction: `prompt` is required');
   }
 
-  const provider = getActiveProvider();
+  const provider = forceProvider || getActiveProvider();
   const run = provider === 'claude' ? runClaude : runGemini;
 
   let delay = initialDelayMs;
   let lastErr;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      const text = await run({ prompt, system, pdfBase64, mimeType, maxOutputTokens });
+      const text = await run({ prompt, system, pdfBase64, mimeType, maxOutputTokens, apiKey });
       return parseJsonLoose(text);
     } catch (err) {
       lastErr = err;

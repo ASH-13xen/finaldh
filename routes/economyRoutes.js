@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { authenticateToken } from '../middlewares/authMiddleware.js';
-import { getSubject } from '../utils/masterSubjects.js';
+import { getSubjectAsync } from '../utils/masterSubjects.js';
 import {
   listThemes,
   getTheme,
@@ -19,6 +19,7 @@ import {
   getSourcePage,
   getTopicImage,
   adminStatus,
+  adminVisibility,
   adminListTopics,
   adminUpdateTopic,
   adminAiExtras,
@@ -29,6 +30,9 @@ import {
   adminUpdateTheme,
   adminImport,
   adminUploadSourcePdf,
+  adminUploadDocxBundle,
+  adminGetUploadDocxStatus,
+  adminStopUploadDocx,
   adminListPyqs,
   adminPlacePyq,
   adminStartPyqTagging,
@@ -42,30 +46,42 @@ if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, tempDir),
-    filename: (req, file, cb) => cb(null, `em-${Date.now()}-${Math.round(Math.random() * 1e9)}`),
+    filename: (req, file, cb) => cb(null, `em-${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname || '').slice(0, 10)}`),
   }),
   limits: { fileSize: 100 * 1024 * 1024 },
 });
+
+const docxBundleUpload = upload.fields([
+  { name: 'notes', maxCount: 1 },
+  { name: 'peripheral', maxCount: 1 },
+  { name: 'pyqsArranged', maxCount: 1 },
+  { name: 'pyqsCompilation', maxCount: 1 },
+]);
+const withDocxUpload = (req, res, next) => docxBundleUpload(req, res, (err) => (err ? res.status(400).json({ error: err.message }) : next()));
 
 // /api/economy — Economy Master File. See controllers/economyController.js for the contract.
 // The same router serves every Master File subject at /api/master/:subject (routes/masterRoutes.js).
 const router = express.Router({ mergeParams: true });
 router.use(authenticateToken);
-router.use((req, res, next) => {
-  req.subject = req.params.subject || 'economy';
-  if (!getSubject(req.subject)) return res.status(404).json({ error: 'Unknown Master File subject' });
-  next();
+router.use(async (req, res, next) => {
+  try {
+    req.subject = req.params.subject || 'economy';
+    const subj = await getSubjectAsync(req.subject);
+    if (!subj) return res.status(404).json({ error: 'Unknown Master File subject' });
+    req.subjectObj = subj;
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
-// the Question Bank PYQ endpoints only exist for subjects that have a bank linked (Economy)
-const pyqBankOnly = (req, res, next) => (getSubject(req.subject).hasPyqBank ? next() : res.status(404).json({ error: 'No PYQ bank for this subject' }));
 
 router.get('/themes', listThemes);
 router.get('/pyq-stats', pyqStats);
 router.get('/themes/:key', getTheme);
 router.get('/themes/:key/pyqs', getThemePyqs);
 router.get('/topics/:id', getTopic);
-router.get('/topics/:id/pyqs', pyqBankOnly, getTopicPyqs);
-router.post('/pyqs/:id/check', pyqBankOnly, checkPyq);
+router.get('/topics/:id/pyqs', getTopicPyqs);
+router.post('/pyqs/:id/check', checkPyq);
 router.get('/search', searchTopics);
 router.get('/revision', revisionQueue);
 router.put('/progress/:topicId', setProgress);
@@ -73,6 +89,8 @@ router.get('/source-page/:page', getSourcePage);
 router.get('/images/:key', getTopicImage);
 
 router.get('/admin/status', adminStatus);
+router.get('/admin/visibility', adminVisibility);
+router.put('/admin/visibility', adminVisibility);
 router.get('/admin/topics', adminListTopics);
 router.patch('/admin/topics/:id', adminUpdateTopic);
 router.post('/admin/topics/:id/ai-extras', adminAiExtras);
@@ -83,10 +101,13 @@ router.post('/admin/themes/:key/publish-extras', adminPublishThemeExtras);
 router.get('/admin/ai-extras-jobs', adminAiExtrasJobs);
 router.post('/admin/import', upload.single('file'), adminImport);
 router.post('/admin/source-pdf', upload.single('file'), adminUploadSourcePdf);
-router.get('/admin/pyqs', pyqBankOnly, adminListPyqs);
-router.patch('/admin/pyqs/:id', pyqBankOnly, adminPlacePyq);
-router.post('/admin/pyq-tagging', pyqBankOnly, adminStartPyqTagging);
-router.post('/admin/pyq-tagging/stop', pyqBankOnly, adminStopPyqTagging);
-router.get('/admin/pyq-tagging', pyqBankOnly, adminPyqTaggingStatus);
+router.post('/admin/upload-docx', withDocxUpload, adminUploadDocxBundle);
+router.get('/admin/upload-docx', adminGetUploadDocxStatus);
+router.post('/admin/upload-docx/stop', adminStopUploadDocx);
+router.get('/admin/pyqs', adminListPyqs);
+router.patch('/admin/pyqs/:id', adminPlacePyq);
+router.post('/admin/pyq-tagging', adminStartPyqTagging);
+router.post('/admin/pyq-tagging/stop', adminStopPyqTagging);
+router.get('/admin/pyq-tagging', adminPyqTaggingStatus);
 
 export default router;

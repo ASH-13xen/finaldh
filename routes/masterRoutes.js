@@ -1,12 +1,13 @@
 import express from 'express';
 import { authenticateToken } from '../middlewares/authMiddleware.js';
-import { listMasterSubjects } from '../controllers/economyController.js';
+import { listMasterSubjects, adminCreateMasterSubject } from '../controllers/economyController.js';
 import economyRoutes from './economyRoutes.js';
 
-// /api/master — the Master File hub. /subjects lists the subjects; every subject's Master File is
-// served by the Economy Master File routes at /api/master/:subject (economy, polity, environment).
+// /api/master — the Master File hub. /subjects lists the subjects (built-in + admin-created);
+// POST /subjects creates a new subject; every subject's Master File is served at /api/master/:subject.
 const router = express.Router();
 router.get('/subjects', authenticateToken, listMasterSubjects);
+router.post('/subjects', authenticateToken, adminCreateMasterSubject);
 router.use('/:subject', economyRoutes);
 
 export default router;

@@ -1,0 +1,3985 @@
+[
+ {
+  "source_ref": "geo-pyq:1.6.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Universe and Solar System",
+  "type": "Factual",
+  "question_text": "A person in a desert on a dark night wants to reach a village 5 km east of where he stands. Having no instruments but having located the pole star, the most convenient way to reach his village is to walk in the:",
+  "statements": [],
+  "options": {
+   "a": "direction facing the pole star",
+   "b": "direction opposite to the pole star",
+   "c": "direction keeping the pole star to his left",
+   "d": "direction keeping the pole star to his right"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "1.1|23|polestar"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:1.1.4",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Earth's Shape, Motions and Seasons",
+  "type": "Conceptual",
+  "question_text": "Statement I: Scientific studies suggest that Earth's rotation and axis are undergoing a shift. Statement II: Solar flares and associated coronal mass ejections have bombarded Earth's outermost atmosphere with a huge amount of energy. Statement III: As Earth's polar ice melts, water tends to move towards the equator. Which one is correct?",
+  "statements": [],
+  "options": {
+   "a": "Both II and III are correct and both explain I",
+   "b": "Both II and III are correct, but only one explains I",
+   "c": "Only one of II and III is correct, and it explains I",
+   "d": "Neither II nor III is correct"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "1.2|64|effectsoftheearthsrotation"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:1.1.1",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Earth's Shape, Motions and Seasons",
+  "type": "Factual",
+  "question_text": "In the northern hemisphere, the longest day of the year normally occurs in the:",
+  "statements": [],
+  "options": {
+   "a": "First half of the month of June",
+   "b": "Second half of the month of June",
+   "c": "First half of the month of July",
+   "d": "Second half of the month of July"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "1.2|95|solstices"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:1.1.2",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Earth's Shape, Motions and Seasons",
+  "type": "Factual",
+  "question_text": "On 21st June, the Sun:",
+  "statements": [],
+  "options": {
+   "a": "does not set below the horizon at the Arctic Circle",
+   "b": "does not set below the horizon at the Antarctic Circle",
+   "c": "shines vertically overhead at noon on the Equator",
+   "d": "shines vertically overhead at the Tropic of Capricorn"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "1.2|95|solstices"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:1.1.3",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Earth's Shape, Motions and Seasons",
+  "type": "Conceptual",
+  "question_text": "Variations in the length of daytime and night-time from season to season are due to:",
+  "statements": [],
+  "options": {
+   "a": "The earth's rotation on its axis",
+   "b": "The earth's revolution around the sun in an elliptical manner",
+   "c": "Latitudinal position of the place",
+   "d": "Revolution of the earth on a tilted axis"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "1.2|61|equinox"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:6.1.2",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Latitudes, Longitudes and Time",
+  "type": "Factual",
+  "question_text": "Consider the following water bodies: I. Lake Tanganyika II. Lake Tonlé Sap III. Patos Lagoon. Through how many of them does the equator pass?",
+  "statements": [],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All the three",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "1.3|97|continentwithallthreemajorparallels"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:6.2.1",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Latitudes, Longitudes and Time",
+  "type": "Factual",
+  "question_text": "Consider the following countries: I. United Kingdom II. Denmark III. New Zealand IV. Australia V. Brazil. In how many of the above are there more than four time zones?",
+  "statements": [],
+  "options": {
+   "a": "All the five",
+   "b": "Only four",
+   "c": "Only three",
+   "d": "Only two"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "1.3|32|timezonesandtheinternationaldateline"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:6.2.3",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Latitudes, Longitudes and Time",
+  "type": "Conceptual",
+  "question_text": "Statements: I. Anadyr in Siberia and Nome in Alaska are a few kilometres apart, yet when people wake and prepare breakfast in these cities it is different days. II. When it is Monday in Anadyr, it is Tuesday in Nome. Which is/are correct?",
+  "statements": [],
+  "options": {
+   "a": "I only",
+   "b": "II only",
+   "c": "Both I and II",
+   "d": "Neither I nor II"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "1.3|32|timezonesandtheinternationaldateline"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:6.14.1",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Latitudes, Longitudes and Time",
+  "type": "Factual",
+  "question_text": "Among the following South-East Asian capitals, which one is located farthest north?",
+  "statements": [],
+  "options": {
+   "a": "Bangkok",
+   "b": "Hanoi",
+   "c": "Vientiane",
+   "d": "Phnom Penh"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:4.2.1",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Continental Drift and Plate Tectonics",
+  "type": "Conceptual",
+  "question_text": "Which of the following are evidence of the phenomenon of continental drift? I. The belt of ancient rocks from the Brazil coast matches those from Western Africa. II. The gold deposits of Ghana are derived from the Brazil plateau, when the two continents lay side by side. III. The Gondwana system of sediments from India has counterparts in six different landmasses of the Southern Hemisphere. Select the correct answer.",
+  "statements": [],
+  "options": {
+   "a": "I and III only",
+   "b": "I and II only",
+   "c": "I, II and III",
+   "d": "II and III only"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "2.2|43|evidenceforcontinentaldrift",
+   "2.2|67|continentaldriftevidence"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.10.1",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Continental Drift and Plate Tectonics",
+  "type": "Factual",
+  "question_text": "Which of the following phenomena might have influenced the evolution of organisms?",
+  "statements": [
+   "1. Continental drift",
+   "2. Glacial cycles",
+   "Select the correct answer using the code given below."
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "2.2|43|evidenceforcontinentaldrift"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.1.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Earthquakes and Tsunamis",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. In a seismograph, P waves are recorded earlier than S waves.",
+   "2. In P waves, the individual particles vibrate to and fro in the direction of wave propagation, whereas in S waves, the particles vibrate up and down at right angles to the direction of wave propagation.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "2.3|71|earthquakewaves"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.3.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Volcanoes and Volcanic Landforms",
+  "type": "Factual",
+  "question_text": "Consider the following:",
+  "statements": [
+   "1. Pyroclastic debris",
+   "2. Ash and dust",
+   "3. Nitrogen compounds",
+   "4. Sulphur compounds",
+   "How many of the above are products of volcanic eruptions?"
+  ],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "Only three",
+   "d": "All four"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "2.4|74|typesofvolcanoes"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:6.5.2",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Volcanoes and Volcanic Landforms",
+  "type": "Factual",
+  "question_text": "Tungurahua Volcano, declared a UNESCO Global Geopark in 2025, is situated in which one of the following countries?",
+  "statements": [],
+  "options": {
+   "a": "Ecuador",
+   "b": "Peru",
+   "c": "Bolivia",
+   "d": "Colombia"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "2.4|24|activevolcanoes"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.4.3",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Rocks and Endogenic Processes",
+  "type": "Conceptual",
+  "question_text": "Statement I: Chalk is a very permeable rock while clay is quite impermeable, regarding the effect of water on rocks. Statement II: Chalk is porous and hence can absorb water. Statement III: Clay is not at all porous. Which one is correct?",
+  "statements": [],
+  "options": {
+   "a": "Both II and III are correct and explain I",
+   "b": "Both II and III are correct but only one explains I",
+   "c": "Only one of II and III is correct, and it explains I",
+   "d": "Neither II nor III is correct"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "2.5|54|sedimentaryrocks"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.1.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Rocks and Endogenic Processes",
+  "type": "Conceptual",
+  "question_text": "When you travel in Himalayas, you will see the following:",
+  "statements": [
+   "1. Deep gorges",
+   "2. U-turn river courses",
+   "3. Parallel mountain ranges",
+   "4. Steep gradients causing land-sliding",
+   "Which of the above can be said to be the evidence for Himalayas being young fold mountains?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "1, 2 and 4 only",
+   "c": "3 and 4 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "2.5|29|foldmountains"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.5.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Weathering and Mass Movement",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. Statement-I: Rainfall is one of the reasons for the weathering of rocks.",
+   "2. Statement-II: Rain water contains carbon dioxide in solution.",
+   "3. Statement-III: Rain water contains atmospheric oxygen.",
+   "Which one of the following is correct in respect of the above statements?"
+  ],
+  "options": {
+   "a": "Both Statement-II and Statement-III are correct and both of them explain Statement-I",
+   "b": "Both Statement-II and Statement-III are correct, but only one of them explains Statement-I",
+   "c": "Only one of the Statement II and III is correct and that explains Statement-I",
+   "d": "Neither Statement-II nor Statement-III is correct"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "2.6|17|weatheringanderosion"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.7.1",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Fluvial Landforms and Drainage",
+  "type": "Factual",
+  "question_text": "Gandikota canyon of South India was created by which one of the following rivers?",
+  "statements": [],
+  "options": {
+   "a": "Krishna",
+   "b": "Godavari",
+   "c": "Pennar",
+   "d": "Tungabhadra"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "2.7|53|gorgesandcanyons"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.2.2",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Fluvial Landforms and Drainage",
+  "type": "Conceptual",
+  "question_text": "Consider the following:",
+  "statements": [
+   "1. Electromagnetic radiation",
+   "2. Geothermal energy",
+   "3. Gravitational force",
+   "4. Plate movements",
+   "5. Rotation of the earth",
+   "6. Revolution of the earth",
+   "Which of the above are responsible for bringing dynamic changes on the surface of the earth?"
+  ],
+  "options": {
+   "a": "1, 2, 3 and 4 only",
+   "b": "1, 3, 5 and 6 only",
+   "c": "2, 4, 5 and 6 only",
+   "d": "1, 2, 3, 4, 5 and 6"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "2.7|51|rivermeanders"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:5.6.3",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Fluvial Landforms and Drainage",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (River : Flows into). Which are correctly matched?",
+  "statements": [
+   "1. Mekong : Andaman Sea",
+   "2. Thames : Irish Sea",
+   "3. Volga : Caspian Sea",
+   "4. Zambezi : Indian Ocean"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "3 and 4 only",
+   "d": "1, 2 and 4 only"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:2.1.6",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Composition and Structure of the Atmosphere",
+  "type": "Conceptual",
+  "question_text": "Statement I: The amount of dust particles in the atmosphere is more in subtropical and temperate areas than in equatorial and polar regions. Statement II: Subtropical and temperate areas have less dry winds. Which one is correct?",
+  "statements": [],
+  "options": {
+   "a": "Both are correct and II explains I",
+   "b": "Both are correct but II does not explain I",
+   "c": "I is correct but II is not correct",
+   "d": "I is not correct but II is correct"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.1|55|massandcompositionoftheatmosphere"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.1.2",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Composition and Structure of the Atmosphere",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The thickness of the troposphere at the equator is much greater than at the poles.",
+   "2. At the equator, heat is transported to great heights by strong convectional currents.",
+   "Which one of the following is correct in respect of the above statements?"
+  ],
+  "options": {
+   "a": "Both are correct and the second explains the first",
+   "b": "Both are correct but the second does not explain the first",
+   "c": "The first is correct but the second is incorrect",
+   "d": "The first is incorrect but the second is correct"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.1|56|heightofthetroposphere"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.2.3",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Composition and Structure of the Atmosphere",
+  "type": "Conceptual",
+  "question_text": "Normally, temperature decreases with increasing height from the Earth's surface because:",
+  "statements": [
+   "1. The atmosphere can be heated upwards only from the Earth's surface",
+   "2. There is more moisture in the upper atmosphere",
+   "3. The air is less dense in the upper atmosphere",
+   "Select the correct answer using the codes given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.1|56|heightofthetroposphere"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.1.4",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Composition and Structure of the Atmosphere",
+  "type": "Conceptual",
+  "question_text": "Jet aircraft fly very easily and smoothly in the lower stratosphere. Why?",
+  "statements": [
+   "1. There are no clouds or water vapour in the lower stratosphere",
+   "2. There are no vertical winds in the lower stratosphere",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.1|56|heightofthetroposphere"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:1.7.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Composition and Structure of the Atmosphere",
+  "type": "Factual",
+  "question_text": "Electrically charged particles from space travelling at several hundred km/sec can severely harm living beings if they reach the Earth's surface. What prevents them from reaching the surface?",
+  "statements": [],
+  "options": {
+   "a": "The Earth's magnetic field diverts them towards its poles",
+   "b": "The ozone layer reflects them back to outer space",
+   "c": "Moisture in the upper atmosphere prevents them from reaching the surface",
+   "d": "None of the above"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.1|56|auroras"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.2.2",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Conceptual",
+  "question_text": "With reference to the Earth's atmosphere, which one of the following statements is correct?",
+  "statements": [],
+  "options": {
+   "a": "Insolation at the equator is roughly ten times that at the poles",
+   "b": "Infrared rays constitute roughly two-thirds of insolation",
+   "c": "Infrared waves are largely absorbed by water vapour concentrated in the lower atmosphere",
+   "d": "Infrared waves are part of the visible spectrum of solar radiation"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.2|59|insolation",
+   "3.2|43|factorsaffectinginsolation"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.2.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The atmosphere is heated more by incoming solar radiation than by terrestrial radiation.",
+   "2. Carbon dioxide and other greenhouse gases in the atmosphere are good absorbers of long-wave radiation.",
+   "Which one of the following is correct in respect of the above statements?"
+  ],
+  "options": {
+   "a": "Both are correct and the second explains the first",
+   "b": "Both are correct but the second does not explain the first",
+   "c": "The first is correct but the second is incorrect",
+   "d": "The first is incorrect but the second is correct"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "3.2|21|heatingandcoolingoftheatmosphere"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.3.2",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The temperature contrast between continents and oceans is greater during summer than in winter.",
+   "2. The specific heat of water is more than that of the land surface.",
+   "Which one of the following is correct in respect of the above statements?"
+  ],
+  "options": {
+   "a": "Both are correct and the second explains the first",
+   "b": "Both are correct but the second does not explain the first",
+   "c": "The first is correct but the second is incorrect",
+   "d": "The first is incorrect but the second is correct"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "3.2|21|heatingandcoolingoftheatmosphere"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.3.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Conceptual",
+  "question_text": "The annual range of temperature in the interior of continents is high compared to coastal areas. What is/are the reason(s)?",
+  "statements": [
+   "1. Thermal difference between land and water",
+   "2. Variation in altitude between continents and oceans",
+   "3. Presence of strong winds in the interior",
+   "4. Heavy rains in the interior compared to coasts",
+   "Select the correct answer using the codes given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "1 and 2 only",
+   "c": "2 and 3 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.2|21|heatingandcoolingoftheatmosphere"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.4.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Conceptual",
+  "question_text": "Which one of the following reflects back more sunlight compared to the other three?",
+  "statements": [],
+  "options": {
+   "a": "Sand desert",
+   "b": "Paddy crop",
+   "c": "Land covered with fresh snow",
+   "d": "Prairie land"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.2|81|albedoandheatbudget"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.2.4",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements: I. Without the atmosphere, temperature would be well below freezing point everywhere on Earth's surface. II. Heat absorbed and trapped by the atmosphere maintains our planet's average temperature. III. Atmospheric gases like carbon dioxide are particularly good at absorbing and trapping radiation. Which are correct?",
+  "statements": [],
+  "options": {
+   "a": "I and III only",
+   "b": "I and II only",
+   "c": "I, II and III",
+   "d": "II and III only"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.2|53|earthsheatbudget"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.19.1",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. High clouds primarily reflect solar radiation and cool the surface of the Earth.",
+   "2. Low clouds have a high absorption of infrared radiation from the Earth's surface and thus cause a warming effect.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "3.2|53|earthsheatbudget"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.3.3",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Conceptual",
+  "question_text": "Statement I: In January, in the Northern Hemisphere, isotherms bend equatorward while crossing landmasses and poleward while crossing the oceans. Statement II: In January, the air over the oceans is warmer than that over landmasses in the Northern Hemisphere. Which one is correct?",
+  "statements": [],
+  "options": {
+   "a": "Both are correct and II explains I",
+   "b": "Both are correct but II does not explain I",
+   "c": "I is correct but II is not correct",
+   "d": "I is not correct but II is correct"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.2|62|isothermsinjanuary"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.1.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Insolation, Heat Budget and Temperature",
+  "type": "Factual",
+  "question_text": "Which of the following is/are correct inference(s) from isothermal maps in the month of January?",
+  "statements": [
+   "1. The isotherms deviate to the north over the ocean and to the south over the continent.",
+   "2. The presence of cold ocean currents, the Gulf Stream and the North Atlantic Drift, make the North Atlantic Ocean colder and the isotherms bend towards the north.",
+   "Select the answer using the code given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.2|62|isothermsinjanuary"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.5.3",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Pressure Belts and Winds",
+  "type": "Conceptual",
+  "question_text": "Westerlies in the Southern Hemisphere are stronger and more persistent than in the Northern Hemisphere. Why?",
+  "statements": [
+   "1. The Southern Hemisphere has less landmass than the Northern Hemisphere",
+   "2. The Coriolis force is higher in the Southern Hemisphere than in the Northern",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.3|51|coriolisforce"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.6.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Pressure Belts and Winds",
+  "type": "Conceptual",
+  "question_text": "What causes wind to deflect towards the left in the Southern Hemisphere?",
+  "statements": [],
+  "options": {
+   "a": "Temperature",
+   "b": "Magnetic field",
+   "c": "Rotation of the earth",
+   "d": "Pressure"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.3|64|coriolisforceattheequator"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.5.4",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Pressure Belts and Winds",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The winds which blow between 30°N and 60°S latitudes throughout the year are known as westerlies.",
+   "2. The moist air masses that cause winter rains in the North-Western region of India are part of the westerlies.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "3.3|34|controlsonplanetarywinds"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.16.1",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Pressure Belts and Winds",
+  "type": "Conceptual",
+  "question_text": "What could be the main reason(s) for the formation of the African and Eurasian desert belt?",
+  "statements": [
+   "1. It is located in the sub-tropical high-pressure cells",
+   "2. It is under the influence of warm ocean currents",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.3|34|controlsonplanetarywinds"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.3.4",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Humidity, Clouds and Precipitation",
+  "type": "Conceptual",
+  "question_text": "The World Bank warned that India could become one of the first places where wet-bulb temperatures routinely exceed 35°C. Which best reflects the implication? I. Peninsular India will most likely suffer flooding, tropical cyclones and droughts. II. Survival of animals including humans will be affected as shedding body heat through perspiration becomes difficult. Select the correct answer.",
+  "statements": [],
+  "options": {
+   "a": "I only",
+   "b": "II only",
+   "c": "Both I and II",
+   "d": "Neither I nor II"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.4|98|typesofhumidity"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.10.1",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Humidity, Clouds and Precipitation",
+  "type": "Conceptual",
+  "question_text": "Why are dewdrops not formed on a cloudy night?",
+  "statements": [],
+  "options": {
+   "a": "Clouds absorb the radiation released from the Earth's surface",
+   "b": "Clouds reflect back the Earth's radiation",
+   "c": "The Earth's surface would have low temperatures on cloudy nights",
+   "d": "Clouds deflect the blowing wind to ground level"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "3.4|65|formsofcondensationandprecipitation"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.9.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Air Masses, Cyclones and Thunderstorms",
+  "type": "Conceptual",
+  "question_text": "During a thunderstorm, the thunder in the skies is produced by the:",
+  "statements": [
+   "1. Meeting of cumulonimbus clouds in the sky",
+   "2. Lightning that separates the nimbus clouds",
+   "3. Violent upward movement of air and water particles",
+   "Select the correct answer using the codes given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3",
+   "c": "1 and 3",
+   "d": "None of the above"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "3.5|97|thunderstorms"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.8.3",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Air Masses, Cyclones and Thunderstorms",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. Jet streams occur in the Northern Hemisphere only.",
+   "2. Only some cyclones develop an eye.",
+   "3. The temperature inside the eye of a cyclone is nearly 10°C less than that of the surroundings.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "2 only",
+   "d": "1 and 3 only"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "3.5|14|tropicalandextratropicalcyclones",
+   "3.5|67|airmass"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.8.4",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Air Masses, Cyclones and Thunderstorms",
+  "type": "Conceptual",
+  "question_text": "In the South Atlantic and South-Eastern Pacific regions in tropical latitudes, cyclones do not originate. What is the reason?",
+  "statements": [],
+  "options": {
+   "a": "Sea surface temperatures are low",
+   "b": "Inter-tropical Convergence Zone seldom occurs",
+   "c": "Coriolis force is too weak",
+   "d": "Absence of land in those regions"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "3.5|54|tropicalcyclonesneartheequator",
+   "3.5|14|tropicalandextratropicalcyclones"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.11.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Ocean-Atmosphere Phenomena",
+  "type": "Conceptual",
+  "question_text": "A new type of El Niño called El Niño Modoki appeared in the news. Consider the following statements:",
+  "statements": [
+   "1. Normal El Niño forms in the Central Pacific Ocean whereas El Niño Modoki forms in the Eastern Pacific Ocean",
+   "2. Normal El Niño results in diminished hurricanes in the Atlantic but El Niño Modoki results in a greater number of hurricanes with greater frequency",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "3.6|29|elnio"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.3.1",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Ocean-Atmosphere Phenomena",
+  "type": "Conceptual",
+  "question_text": "La Niña is suspected to have caused recent floods in Australia. How is La Niña different from El Niño?",
+  "statements": [
+   "1. La Niña is characterised by unusually cold ocean temperature in the equatorial Indian Ocean whereas El Niño is characterised by unusually warm ocean temperature in the equatorial Pacific Ocean.",
+   "2. El Niño has adverse effects on the south-west monsoon of India, but La Niña has no effect on monsoon climate.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "3.6|52|elninoandlanina",
+   "3.6|29|elnio"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.3.2",
+  "exam_source": "UPSC CSE 2017",
+  "topic": "Ocean-Atmosphere Phenomena",
+  "type": "Conceptual",
+  "question_text": "With reference to the 'Indian Ocean Dipole (IOD)', which of the following statements is/are correct?",
+  "statements": [
+   "1. The IOD is characterised by a difference in sea-surface temperature between the tropical Western Indian Ocean and the tropical Eastern Pacific Ocean.",
+   "2. An IOD phenomenon can influence an El Niño's impact on the monsoon.",
+   "Select the correct answer using the code given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "3.6|48|indianoceandipole"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.15.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "World Climatic Regions",
+  "type": "Factual",
+  "question_text": "A geographic region has a warm and dry climate, mild and wet winters, and evergreen oak trees. These features are distinctive of which region?",
+  "statements": [],
+  "options": {
+   "a": "Mediterranean",
+   "b": "Eastern China",
+   "c": "Central Asia",
+   "d": "Atlantic coast of North America"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "3.7|18|mediterraneanclimate"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.20.1",
+  "exam_source": "UPSC CSE 2021",
+  "topic": "Temperature and Salinity of Ocean Water",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. In the tropical zone, the western sections of the oceans are warmer than the eastern sections owing to the influence of trade winds.",
+   "2. In the temperate zone, westerlies make the eastern sections of oceans warmer than the western sections.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "4.2|94|distributionofoceantemperature"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.1.2",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Temperature and Salinity of Ocean Water",
+  "type": "Conceptual",
+  "question_text": "With reference to Ocean Mean Temperature (OMT), which of the following statements is/are correct?",
+  "statements": [
+   "1. OMT is measured up to a depth of the 26°C isotherm, which is 129 metres in the south-western Indian Ocean during January-March.",
+   "2. OMT collected during January-March can be used to assess whether monsoon rainfall will be less or more than a long-term mean.",
+   "Select the correct answer using the code given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "4.2|94|distributionofoceantemperature"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:5.2.2",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Temperature and Salinity of Ocean Water",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements: 1. The Red Sea receives very little precipitation in any form. 2. No water enters the Red Sea from rivers. Which is/are correct?",
+  "statements": [],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "4.2|36|oceansalinity"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.4.1",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Waves, Tides and Ocean Currents",
+  "type": "Conceptual",
+  "question_text": "Tides occur in the oceans and seas due to which among the following?",
+  "statements": [
+   "1. Gravitational force of the Sun",
+   "2. Gravitational force of the Moon",
+   "3. Centrifugal force of the Earth",
+   "Select the correct answer using the code given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "4.3|30|causesoftides",
+   "4.3|89|forcesformingtides"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.2.3",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Waves, Tides and Ocean Currents",
+  "type": "Conceptual",
+  "question_text": "What explains the eastward flow of the equatorial counter current?",
+  "statements": [],
+  "options": {
+   "a": "The prevailing trade winds drive it eastward",
+   "b": "Water piled up in the west by the equatorial currents flows back east under gravity",
+   "c": "Differences in salinity drive the eastward flow",
+   "d": "The doldrums push the water eastward"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "4.3|72|primaryforcesofoceancurrents"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.2.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Waves, Tides and Ocean Currents",
+  "type": "Conceptual",
+  "question_text": "Consider the following factors: 1. Rotation of the Earth 2. Air pressure and wind 3. Density of ocean water 4. Revolution of the Earth. Which of the above factors influence ocean currents?",
+  "statements": [],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "1, 2 and 3",
+   "c": "1 and 4",
+   "d": "2, 3 and 4"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "4.3|31|factorsaffectingoceancurrents",
+   "4.3|72|primaryforcesofoceancurrents"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.8.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Waves, Tides and Ocean Currents",
+  "type": "Factual",
+  "question_text": "The most important fishing grounds of the world are found in regions where:",
+  "statements": [],
+  "options": {
+   "a": "Warm and cold atmospheric currents meet",
+   "b": "Rivers drain large amounts of fresh water into the sea",
+   "c": "Warm and cold oceanic currents meet",
+   "d": "The continental shelf is undulating"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "4.3|47|oceancurrentsandtheirnature"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.6.1",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Coral Reefs and Ocean Environment",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. Most of the world's coral reefs are in tropical waters.",
+   "2. More than one-third of the world's coral reefs are located in the territories of Australia, Indonesia and the Philippines.",
+   "3. Coral reefs host far more animal phyla than tropical rainforests.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "4.4|83|greatbarrierreef"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:3.9.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Coral Reefs and Ocean Environment",
+  "type": "Conceptual",
+  "question_text": "The acidification of oceans is increasing. Why is this phenomenon a cause of concern?",
+  "statements": [
+   "1. The growth and survival of calcareous phytoplankton will be adversely affected.",
+   "2. The growth and survival of coral reefs will be adversely affected.",
+   "3. The survival of some animals that have phytoplanktonic larvae will be adversely affected.",
+   "4. The cloud seeding and formation of clouds will be adversely affected.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1, 2 and 3 only",
+   "b": "2 only",
+   "c": "1 and 3 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "4.4|38|oceanacidification"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.13.3",
+  "exam_source": "UPSC CSE 2021",
+  "topic": "World Forests and Vegetation",
+  "type": "Factual",
+  "question_text": "'Leaf litter decomposes faster than in any other biome and the soil surface is often almost bare. Apart from trees, the vegetation is largely plants that reach into the canopy by climbing trees or growing as epiphytes rooted on upper branches.' This is most likely a description of:",
+  "statements": [],
+  "options": {
+   "a": "Coniferous forest",
+   "b": "Dry deciduous forest",
+   "c": "Mangrove forest",
+   "d": "Tropical rainforest"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "5.1|76|tropicalrainforests"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.13.1",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "World Forests and Vegetation",
+  "type": "Conceptual",
+  "question_text": "'Each day is more or less the same; the morning is clear and bright with a sea breeze. As the Sun climbs high, heat mounts, dark clouds form, then rain comes with thunder and lightning. But the rain is soon over.' Which region is described?",
+  "statements": [],
+  "options": {
+   "a": "Savannah",
+   "b": "Equatorial",
+   "c": "Monsoon",
+   "d": "Mediterranean"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "5.1|76|tropicalrainforests"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.13.2",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "World Forests and Vegetation",
+  "type": "Factual",
+  "question_text": "Which of the following is/are unique characteristic(s) of equatorial forests?",
+  "statements": [
+   "1. Presence of tall, closely set trees with crowns forming a continuous canopy",
+   "2. Coexistence of a large number of species",
+   "3. Presence of numerous varieties of epiphytes",
+   "Select the correct answer using the codes given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "5.1|76|tropicalrainforests",
+   "5.1|98|tropicalevergreenforests"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.17.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "World Forests and Vegetation",
+  "type": "Factual",
+  "question_text": "A geographic area at an altitude of 400 metres has high, even temperatures around 28-31°C all year and heavy rainfall every month (annual total well over 150 cm). If this area had a natural forest, which one would it most likely be?",
+  "statements": [],
+  "options": {
+   "a": "Moist temperate coniferous forest",
+   "b": "Montane subtropical forest",
+   "c": "Temperate forest",
+   "d": "Tropical rainforest"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "5.1|76|tropicalrainforests"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.13.4",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "World Forests and Vegetation",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The soil in tropical rain forests is rich in nutrients.",
+   "2. The high temperature and moisture of tropical rain forests cause dead organic matter in the soil to decompose quickly.",
+   "Which one of the following is correct in respect of the above statements?"
+  ],
+  "options": {
+   "a": "Both are correct and the second explains the first",
+   "b": "Both are correct but the second does not explain the first",
+   "c": "The first is correct but the second is incorrect",
+   "d": "The first is incorrect but the second is correct"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "5.1|98|tropicalevergreenforests"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:12.3.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "World Forests and Vegetation",
+  "type": "Factual",
+  "question_text": "Consider the following trees:",
+  "statements": [
+   "1. Jackfruit (Artocarpus heterophyllus)",
+   "2. Mahua (Madhuca indica)",
+   "3. Teak (Tectona grandis)",
+   "How many of the above are deciduous trees?"
+  ],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All three",
+   "d": "None"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "5.1|32|treesofdeciduousforests"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.14.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "World Forests and Vegetation",
+  "type": "Conceptual",
+  "question_text": "Which one of the following is the characteristic climate of the Tropical Savannah region?",
+  "statements": [],
+  "options": {
+   "a": "Rainfall throughout the year",
+   "b": "Rainfall in winter only",
+   "c": "An extremely short dry season",
+   "d": "A definite dry and wet season"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "5.1|78|savannavegetation",
+   "5.1|40|whatkeepsforestsincheckinsavannah"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.14.2",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "World Forests and Vegetation",
+  "type": "Factual",
+  "question_text": "'Climate is extreme, rainfall is scanty, and the people used to be nomadic herders.' The above statement best describes which region?",
+  "statements": [],
+  "options": {
+   "a": "African Savannah",
+   "b": "Central Asian Steppe",
+   "c": "North American Prairie",
+   "d": "Siberian Tundra"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "5.1|79|temperategrasslands"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:9.4.4",
+  "exam_source": "UPSC CSE 2016",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Famous Place : Region):",
+  "statements": [
+   "1. Bodhgaya : Baghelkhand",
+   "2. Khajuraho : Bundelkhand",
+   "3. Shirdi : Vidarbha",
+   "4. Nasik (Nashik) : Malwa",
+   "5. Tirupati : Rayalaseema",
+   "Which of the pairs given above are correctly matched?"
+  ],
+  "options": {
+   "a": "1, 2 and 4",
+   "b": "2, 3, 4 and 5",
+   "c": "2 and 5 only",
+   "d": "1, 3, 4 and 5"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:9.1.4",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "Among the following cities, which one lies on a longitude closest to that of Delhi?",
+  "statements": [],
+  "options": {
+   "a": "Bengaluru",
+   "b": "Hyderabad",
+   "c": "Nagpur",
+   "d": "Pune"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.1|1|latitudinalandlongitudinalextentofindia"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:9.3.4",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "Which one of the following pairs of States of India indicates the easternmost and westernmost State?",
+  "statements": [],
+  "options": {
+   "a": "Assam and Rajasthan",
+   "b": "Arunachal Pradesh and Rajasthan",
+   "c": "Assam and Gujarat",
+   "d": "Arunachal Pradesh and Gujarat"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.1|1|latitudinalandlongitudinalextentofindia"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:9.4.5",
+  "exam_source": "UPSC CSE 2017",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "If you travel by road from Kohima to Kottayam, what is the minimum number of States within India through which you can travel, including origin and destination?",
+  "statements": [],
+  "options": {
+   "a": "6",
+   "b": "7",
+   "c": "8",
+   "d": "9"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.1|2|indiasstatesunionterritoriesandtheirneighbours"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:9.1.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "A particular State in India has the following characteristics: 1. It is on the same latitude passing through northern Rajasthan. 2. Over 80% of its area is under forest cover. 3. Over 12% of its forest cover is a Protected Area Network. Which State has all these characteristics?",
+  "statements": [],
+  "options": {
+   "a": "Arunachal Pradesh",
+   "b": "Assam",
+   "c": "Himachal Pradesh",
+   "d": "Uttarakhand"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.1|2|indiasstatesunionterritoriesandtheirneighbours"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:9.3.2",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "Which of the following, with reference to Indian States, is/are not correct? 1. Uttar Pradesh shares its boundary with the highest number of other Indian States. 2. Rajasthan shares the longest international border among all Indian States. 3. Sikkim is the only State that shares its boundary with just one other Indian State.",
+  "statements": [],
+  "options": {
+   "a": "1 only",
+   "b": "1 and 2",
+   "c": "2 and 3",
+   "d": "3 only"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.1|84|indiaslandborders"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:20.1.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "The longest border between any two countries in the world is between:",
+  "statements": [],
+  "options": {
+   "a": "Canada and the United States",
+   "b": "Chile and Argentina",
+   "c": "China and India",
+   "d": "Kazakhstan and Russian Federation"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.1|84|indiaslandborders"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:9.1.2",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Location, Extent and Frontiers",
+  "type": "Factual",
+  "question_text": "The latitudes that pass through Sikkim also pass through:",
+  "statements": [],
+  "options": {
+   "a": "Rajasthan",
+   "b": "Punjab",
+   "c": "Himachal Pradesh",
+   "d": "Jammu and Kashmir"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.1|29|landboundariesoftripurasikkimandmizoram"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.2.2",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Himalayas",
+  "type": "Factual",
+  "question_text": "Siachen Glacier is situated to the:",
+  "statements": [],
+  "options": {
+   "a": "East of Aksai Chin",
+   "b": "East of Leh",
+   "c": "North of Gilgit",
+   "d": "North of Nubra Valley"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:7.1.4",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Himalayas",
+  "type": "Conceptual",
+  "question_text": "If there were no Himalayan ranges, what would have been the most likely geographical impact on India?",
+  "statements": [
+   "1. Much of the country would experience cold waves from Siberia.",
+   "2. Indo-Gangetic plain would be devoid of such extensive alluvial soils.",
+   "3. The pattern of monsoon would be different from what it is at present.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "1 and 3 only",
+   "c": "2 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:10.3.4",
+  "exam_source": "UPSC CSE 2017",
+  "topic": "Himalayas",
+  "type": "Factual",
+  "question_text": "With reference to river Teesta, consider the following statements:",
+  "statements": [
+   "1. The source of river Teesta is the same as that of Brahmaputra but it flows through Sikkim.",
+   "2. River Rangeet originates in Sikkim and it is a tributary of river Teesta.",
+   "3. River Teesta flows into Bay of Bengal on the border of India and Bangladesh.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 and 3 only",
+   "b": "2 only",
+   "c": "2 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.2|15|darjeelingandsikkimhimalayas"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.1.3",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Himalayas",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Peak - Mountains):",
+  "statements": [
+   "1. Namcha Barwa - Garhwal Himalaya",
+   "2. Nanda Devi - Kumaon Himalaya",
+   "3. Nokrek - Sikkim Himalaya",
+   "Which of the pairs given above is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 2",
+   "b": "2 only",
+   "c": "1 and 3",
+   "d": "3 only"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.2|16|himalayanpeaksfromwesttoeast"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.4.3",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Peninsular Plateau and Ghats",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. Amarkantak Hills are at the confluence of the Vindhya and Sahyadri Ranges.",
+   "2. Biligirirangan Hills constitute the easternmost part of the Satpura Range.",
+   "3. Seshachalam Hills constitute the southernmost part of the Western Ghats.",
+   "How many of the statements given above are correct?"
+  ],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All three",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.4|9|peninsularhillsfromnorthtosouth"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.5.1",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Peninsular Plateau and Ghats",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Place of Pilgrimage - Location):",
+  "statements": [
+   "1. Srisailam - Nallamala Hills",
+   "2. Omkareshwar - Satmala Hills",
+   "3. Pushkar - Mahadeo Hills",
+   "Which of the above pairs is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.4|9|peninsularhillsfromnorthtosouth"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.4.2",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Peninsular Plateau and Ghats",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Hills - Region):",
+  "statements": [
+   "1. Cardamom Hills - Coromandel Coast",
+   "2. Kaimur Hills - Konkan Coast",
+   "3. Mahadeo Hills - Central India",
+   "4. Mikir Hills - North-East India",
+   "Which of the above pairs are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 2",
+   "b": "2 and 3",
+   "c": "3 and 4",
+   "d": "2 and 4"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.4|9|peninsularhillsfromnorthtosouth"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.6.2",
+  "exam_source": "UPSC CSE 2017",
+  "topic": "Peninsular Plateau and Ghats",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. In India, the Himalayas are spread over five states only.",
+   "2. Western Ghats are spread over five states only.",
+   "3. Pulicat Lake is spread over two States only.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "2 and 3 only",
+   "d": "1 and 3 only"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.4|62|westernghats"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.7.2",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Peninsular Plateau and Ghats",
+  "type": "Factual",
+  "question_text": "In a particular region in India, the local people train the roots of living trees into robust bridges across the streams. As time passes, these bridges become stronger. These unique 'living root bridges' are found in:",
+  "statements": [],
+  "options": {
+   "a": "Meghalaya",
+   "b": "Himachal Pradesh",
+   "c": "Jharkhand",
+   "d": "Tamil Nadu"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.4|53|meghalayaplateau"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.6.3",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Peninsular Plateau and Ghats",
+  "type": "Conceptual",
+  "question_text": "Which of the following geographical features or phenomena is/are associated with the Peninsular Block of India? 1. Submergence of parts of the western coast due to tectonic activity. 2. Presence of residual mountain ranges such as the Velikonda and Mahendragiri hills. 3. Deep, V-shaped river valleys formed by fast-flowing rivers.",
+  "statements": [],
+  "options": {
+   "a": "1 only",
+   "b": "1 and 2",
+   "c": "2 and 3",
+   "d": "3 only"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.4|5|relictandresidualmountains"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.3.2",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Coasts and Islands",
+  "type": "Factual",
+  "question_text": "Which one of the following is the best example of repeated falls in sea level, giving rise to present-day extensive marshland?",
+  "statements": [],
+  "options": {
+   "a": "Bhitarkanika Mangroves",
+   "b": "Marakkanam Salt Pans",
+   "c": "Naupada Swamp",
+   "d": "Rann of Kutch"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:9.5.1",
+  "exam_source": "UPSC CSE 2017",
+  "topic": "Coasts and Islands",
+  "type": "Factual",
+  "question_text": "Which of the following is geographically closest to Great Nicobar?",
+  "statements": [],
+  "options": {
+   "a": "Sumatra",
+   "b": "Borneo",
+   "c": "Java",
+   "d": "Sri Lanka"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:7.8.2",
+  "exam_source": "UPSC CSE 2017",
+  "topic": "Coasts and Islands",
+  "type": "Factual",
+  "question_text": "At one place in India, if you stand on the seashore, the sea water recedes from the shoreline a few kilometres and comes back, twice a day, and you can walk on the seafloor when the water recedes. This unique phenomenon is seen at:",
+  "statements": [],
+  "options": {
+   "a": "Bhavnagar",
+   "b": "Bheemunipatnam",
+   "c": "Chandipur",
+   "d": "Nagapattinam"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.6|11|westernandeasterncoasts"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:9.5.2",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Coasts and Islands",
+  "type": "Factual",
+  "question_text": "Which one of the following pairs of islands is separated from each other by the 'Ten Degree Channel'?",
+  "statements": [],
+  "options": {
+   "a": "Andaman and Nicobar",
+   "b": "Nicobar and Sumatra",
+   "c": "Maldives and Lakshadweep",
+   "d": "Sumatra and Java"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.6|15|lakshadweep",
+   "6.6|27|lakshadweep",
+   "6.6|21|duncanpassage"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:13.6.2",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Coasts and Islands",
+  "type": "Factual",
+  "question_text": "Which of the following have coral reefs?",
+  "statements": [
+   "1. Andaman and Nicobar Islands",
+   "2. Gulf of Kachchh",
+   "3. Gulf of Mannar",
+   "4. Sunderbans",
+   "Select the correct answer using the code given below."
+  ],
+  "options": {
+   "a": "1, 2 and 3 only",
+   "b": "2 and 4 only",
+   "c": "1 and 3 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.6|15|lakshadweep"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:7.8.1",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Coasts and Islands",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The Barren Island volcano is an active volcano located in Indian territory.",
+   "2. Barren Island lies about 140 km east of Great Nicobar.",
+   "3. The last time the Barren Island volcano erupted was in 1991 and it has remained inactive since then.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3",
+   "c": "3 only",
+   "d": "1 and 3"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.6|28|barrenisland",
+   "2.4|24|activevolcanoes"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.9.1",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Glacier : River). Which are correctly matched?",
+  "statements": [
+   "1. Bandarpunch : Yamuna",
+   "2. Bara Shigri : Chenab",
+   "3. Milam : Mandakini",
+   "4. Siachen : Nubra",
+   "5. Zemu : Manas"
+  ],
+  "options": {
+   "a": "1, 2 and 4",
+   "b": "1, 3 and 4",
+   "c": "2 and 5",
+   "d": "3 and 5"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:10.1.2",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "Rivers that pass through Himachal Pradesh are:",
+  "statements": [],
+  "options": {
+   "a": "Beas and Chenab only",
+   "b": "Beas and Ravi only",
+   "c": "Chenab, Ravi and Sutlej only",
+   "d": "Beas, Chenab, Ravi, Sutlej and Yamuna"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:10.2.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "With reference to the Himalayan rivers joining the Ganga downstream of Prayagraj from West to East, which one of the following sequences is correct?",
+  "statements": [],
+  "options": {
+   "a": "Ghaghara - Gomati - Gandak - Kosi",
+   "b": "Gomati - Ghaghara - Gandak - Kosi",
+   "c": "Ghaghara - Gomati - Kosi - Gandak",
+   "d": "Gomati - Ghaghara - Kosi - Gandak"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.7|22|ghaghara"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.3.2",
+  "exam_source": "UPSC CSE 2016",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "Which of the following is/are tributary/tributaries of Brahmaputra?",
+  "statements": [
+   "1. Dibang",
+   "2. Kameng",
+   "3. Lohit",
+   "Select the correct answer using the code given below."
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.7|33|brahmaputrainarunachalpradesh"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.3.3",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "Consider the following rivers:",
+  "statements": [
+   "1. Barak",
+   "2. Lohit",
+   "3. Subansiri",
+   "Which of the above flows/flow through Arunachal Pradesh?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.7|33|brahmaputrainarunachalpradesh"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.3.1",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Himalayan River Systems",
+  "type": "Conceptual",
+  "question_text": "The Brahmaputra, Irrawaddy and Mekong rivers originate in Tibet and flow through narrow and parallel mountain ranges in their upper reaches. Of these rivers, Brahmaputra makes a \"U\" turn in its course to flow into India. This \"U\" turn is due to:",
+  "statements": [],
+  "options": {
+   "a": "Uplift of folded Himalayan series",
+   "b": "Syntaxial bending of geologically young Himalayas",
+   "c": "Geo-tectonic disturbance in the tertiary folded mountain chains",
+   "d": "Both (a) and (b)"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.7|33|brahmaputrainarunachalpradesh"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.1.1",
+  "exam_source": "UPSC CSE 2021",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "With reference to the Indus river system, of the following four rivers, three of them pour into one of them which joins the Indus directly. Among the following, which one is such a river that joins the Indus directly?",
+  "statements": [],
+  "options": {
+   "a": "Chenab",
+   "b": "Jhelum",
+   "c": "Ravi",
+   "d": "Sutlej"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.7|77|indusrivertributariesinladakh"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.7.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "With reference to the river Luni, which one of the following statements is correct?",
+  "statements": [],
+  "options": {
+   "a": "It flows into Gulf of Khambhat",
+   "b": "It flows into Gulf of Kutch",
+   "c": "It flows into Pakistan and merges with a tributary of Indus",
+   "d": "It is lost in the marshy land of the Rann of Kuchchh"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.7|56|riverluni"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.13.2",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Himalayan River Systems",
+  "type": "Factual",
+  "question_text": "Identify the river of the Indian sub-continent from the following: 1. It has an antecedent drainage system. 2. It flows through three countries. 3. It originates in the Tibetan plateau and is an important river for irrigation. 4. It does not form distributaries.",
+  "statements": [],
+  "options": {
+   "a": "Brahmaputra",
+   "b": "Indus",
+   "c": "Sutlej",
+   "d": "Teesta"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.7|65|antecedentdrainageinthehimalaya"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.4.4",
+  "exam_source": "UPSC CSE 2021",
+  "topic": "Peninsular River Systems",
+  "type": "Factual",
+  "question_text": "Consider the following rivers:",
+  "statements": [
+   "1. Brahmani",
+   "2. Nagavali",
+   "3. Subarnarekha",
+   "4. Vamsadhara",
+   "Which of the above rise from the Eastern Ghats?"
+  ],
+  "options": {
+   "a": "1 and 2",
+   "b": "2 and 4",
+   "c": "3 and 4",
+   "d": "1 and 3"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.8|3|peninsularriversandtheirtributaries"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.6.1",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Peninsular River Systems",
+  "type": "Factual",
+  "question_text": "Consider the following rivers:",
+  "statements": [
+   "1. Vamsadhara",
+   "2. Indravati",
+   "3. Pranahita",
+   "4. Pennar",
+   "Which of the above are tributaries of Godavari?"
+  ],
+  "options": {
+   "a": "1, 2 and 3",
+   "b": "2, 3 and 4",
+   "c": "1, 2 and 4",
+   "d": "2 and 3 only"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.8|23|godavaritributariesfromwesttoeast",
+   "6.8|88|godavaririversystem"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.5.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Peninsular River Systems",
+  "type": "Conceptual",
+  "question_text": "The Narmada river flows to the west, while most other large peninsular rivers flow to the east. Why?",
+  "statements": [
+   "1. It occupies a linear rift valley.",
+   "2. It flows between the Vindhyas and the Satpuras.",
+   "3. The land slopes to the west from Central India.",
+   "Select the correct answer using the codes given below."
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3",
+   "c": "1 and 3",
+   "d": "None"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.8|32|riversinriftvalleys",
+   "6.4|68|featuresnorthofthenarmada"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.9.1",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Peninsular River Systems",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Reservoir - State):",
+  "statements": [
+   "1. Ghataprabha - Telangana",
+   "2. Gandhi Sagar - Madhya Pradesh",
+   "3. Indira Sagar - Andhra Pradesh",
+   "4. Maithon - Chhattisgarh",
+   "How many pairs given above are not correctly matched?"
+  ],
+  "options": {
+   "a": "Only one pair",
+   "b": "Only two pairs",
+   "c": "Only three pairs",
+   "d": "All four pairs"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.8|67|damsandrivers"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.6.5",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Peninsular River Systems",
+  "type": "Factual",
+  "question_text": "Which one of the following pairs is not correctly matched (Dam/Lake : River)?",
+  "statements": [],
+  "options": {
+   "a": "Govind Sagar : Sutlej",
+   "b": "Kolleru Lake : Krishna",
+   "c": "Ukai Reservoir : Tapi",
+   "d": "Wular Lake : Jhelum"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.8|67|damsandrivers"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.4.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Drainage Patterns, Lakes and Waterfalls",
+  "type": "Factual",
+  "question_text": "With reference to the wetlands of India, consider the following statements:",
+  "statements": [
+   "1. The country's total geographical area under the category of wetlands is recorded more in Gujarat as compared to other States.",
+   "2. In India, the total geographical area of coastal wetlands is larger than that of inland wetlands.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:11.4.2",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Drainage Patterns, Lakes and Waterfalls",
+  "type": "Factual",
+  "question_text": "Two important rivers - one with its source in Jharkhand (known by a different name in Odisha), and another with its source in Odisha - merge at a place only a short distance from the coast of the Bay of Bengal. This is an important site of wildlife and biodiversity and a protected area. Which one of the following could be this?",
+  "statements": [],
+  "options": {
+   "a": "Bhitarkanika",
+   "b": "Chandipur-on-sea",
+   "c": "Gopalpur-on-sea",
+   "d": "Simlipal"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:10.10.1",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Drainage Patterns, Lakes and Waterfalls",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Famous Place : River):",
+  "statements": [
+   "1. Pandharpur : Chandrabhaga",
+   "2. Tiruchirappalli : Cauvery",
+   "3. Hampi : Malaprabha",
+   "Which of the pairs given above are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.9|37|citiesandrivers"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.1.2",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Drainage Patterns, Lakes and Waterfalls",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. Jhelum River passes through Wular Lake.",
+   "2. Krishna River directly feeds Kolleru Lake.",
+   "3. Meandering of the Gandak River formed Kanwar Lake.",
+   "How many of the statements given above are correct?"
+  ],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All three",
+   "d": "None"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.9|18|salineandfreshwaterlakes"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.2.1",
+  "exam_source": "UPSC CSE 2021",
+  "topic": "Drainage Patterns, Lakes and Waterfalls",
+  "type": "Factual",
+  "question_text": "With reference to India, Didwana, Kuchaman, Sargol and Khatu are the names of:",
+  "statements": [],
+  "options": {
+   "a": "Glaciers",
+   "b": "Mangrove areas",
+   "c": "Ramsar sites",
+   "d": "Saline lakes"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.9|18|salineandfreshwaterlakes"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.1.1",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Drainage Patterns, Lakes and Waterfalls",
+  "type": "Factual",
+  "question_text": "Which one of the following is an artificial lake?",
+  "statements": [],
+  "options": {
+   "a": "Kodaikanal (Tamil Nadu)",
+   "b": "Kolleru (Andhra Pradesh)",
+   "c": "Nainital (Uttarakhand)",
+   "d": "Renuka (Himachal Pradesh)"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.9|18|salineandfreshwaterlakes"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:11.9.2",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Drainage Patterns, Lakes and Waterfalls",
+  "type": "Factual",
+  "question_text": "What is common to the places known as Aliyar, Isapur and Kangsabati?",
+  "statements": [],
+  "options": {
+   "a": "Recently discovered uranium deposits",
+   "b": "Tropical rain forests",
+   "c": "Underground cave systems",
+   "d": "Water reservoirs"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.9|71|freshwaterreservoirsbysize"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.7.1",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Climate of India: Monsoon",
+  "type": "Conceptual",
+  "question_text": "The seasonal reversal of winds is the typical characteristic of:",
+  "statements": [],
+  "options": {
+   "a": "Equatorial climate",
+   "b": "Mediterranean climate",
+   "c": "Monsoon climate",
+   "d": "All of the above climates"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.10|89|branchesofthesouthwestmonsoon"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:8.1.2",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Climate of India: Monsoon",
+  "type": "Conceptual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The duration of the monsoon decreases from southern India to northern India.",
+   "2. The amount of annual rainfall in the northern plains of India decreases from east to west.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.10|89|branchesofthesouthwestmonsoon",
+   "6.10|58|monsoonbreak"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:8.5.1",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Climate of India: Seasons and Regions",
+  "type": "Conceptual",
+  "question_text": "With reference to the climate of the Andaman and Nicobar Islands, which of the following is/are correct? 1. The climate is a humid, tropical coastal climate. 2. It receives rainfall from both the South-west and North-east monsoons. 3. Maximum precipitation is between December and May.",
+  "statements": [],
+  "options": {
+   "a": "1 only",
+   "b": "1 and 2",
+   "c": "2 and 3",
+   "d": "3 only"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.16.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Soils of India",
+  "type": "Conceptual",
+  "question_text": "Which of the following adds nitrogen to the soil?",
+  "statements": [
+   "1. Excretion of urea by animals",
+   "2. Burning of coal by man",
+   "3. Death of vegetation",
+   "Select the correct answer using the codes given below:"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:4.6.1",
+  "exam_source": "UPSC CSE 2021",
+  "topic": "Soils of India",
+  "type": "Conceptual",
+  "question_text": "The black cotton soil of India has been formed due to the weathering of:",
+  "statements": [],
+  "options": {
+   "a": "Brown forest soil",
+   "b": "Fissure volcanic rock",
+   "c": "Granite and schist",
+   "d": "Shale and limestone"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.12|76|blacksoilformation"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.6.3",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Soils of India",
+  "type": "Conceptual",
+  "question_text": "When you travel in certain parts of India, you will notice red soil. What is the main reason for this colour?",
+  "statements": [],
+  "options": {
+   "a": "Abundance of magnesium",
+   "b": "Accumulated humus",
+   "c": "Presence of ferric oxides",
+   "d": "Abundance of phosphates"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.12|64|redandyellowsoils"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.6.2",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Soils of India",
+  "type": "Factual",
+  "question_text": "Which of the following statements regarding laterite soils of India are correct?",
+  "statements": [
+   "1. They are generally red in colour.",
+   "2. They are rich in nitrogen and potash.",
+   "3. They are well-developed in Rajasthan and UP.",
+   "4. Tapioca and cashew nuts grow well on these soils.",
+   "Select the correct answer using the codes given below:"
+  ],
+  "options": {
+   "a": "1, 2 and 3",
+   "b": "2, 3 and 4",
+   "c": "1 and 4",
+   "d": "2 and 3 only"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.12|35|lateritesoils",
+   "6.12|61|lateritesoils"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.16.2",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Soils of India",
+  "type": "Conceptual",
+  "question_text": "Salinization occurs when the irrigation water accumulated in the soil evaporates, leaving behind salts and minerals. What are the effects of salinization on the irrigated land?",
+  "statements": [],
+  "options": {
+   "a": "It greatly increases the crop production",
+   "b": "It makes some soils impermeable",
+   "c": "It raises the water table",
+   "d": "It fills the air spaces in the soil with water"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.12|63|reclaimingsodicandacidicsoils"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.7.1",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Soils of India",
+  "type": "Conceptual",
+  "question_text": "In India, the problem of soil erosion is associated with which of the following?",
+  "statements": [
+   "1. Terrace cultivation",
+   "2. Deforestation",
+   "3. Tropical climate",
+   "Select the correct answer using the code given below."
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "2 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "6.12|36|soilconservationpractices"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.15.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Soils of India",
+  "type": "Factual",
+  "question_text": "Contour bunding is a method of soil conservation used in:",
+  "statements": [],
+  "options": {
+   "a": "Desert margins, liable to strong wind action",
+   "b": "Low flat plains, close to stream courses, liable to flooding",
+   "c": "Scrublands, liable to spread of weed growth",
+   "d": "None of the above"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.12|36|soilconservationpractices"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.15.2",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Soils of India",
+  "type": "Conceptual",
+  "question_text": "With reference to soil conservation, consider the following practices:",
+  "statements": [
+   "1. Crop rotation",
+   "2. Sand fences",
+   "3. Terracing",
+   "4. Wind breaks",
+   "Which of the above are considered appropriate methods for soil conservation in India?"
+  ],
+  "options": {
+   "a": "1, 2 and 3 only",
+   "b": "2 and 4 only",
+   "c": "1, 3 and 4 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.12|36|soilconservationpractices"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:12.2.1",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Which one of the following regions of India has a combination of mangrove forest, evergreen forest and deciduous forest?",
+  "statements": [],
+  "options": {
+   "a": "North Coastal Andhra Pradesh",
+   "b": "South-West Bengal",
+   "c": "Southern Saurashtra",
+   "d": "Andaman and Nicobar Islands"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:12.6.1",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Among the following States, which one has the most suitable climatic conditions for the cultivation of a large variety of orchids with minimum cost of production, and can develop an export-oriented industry in this field?",
+  "statements": [],
+  "options": {
+   "a": "Andhra Pradesh",
+   "b": "Arunachal Pradesh",
+   "c": "Madhya Pradesh",
+   "d": "Uttar Pradesh"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:12.1.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "In India, which type of forest among the following occupies the largest area?",
+  "statements": [],
+  "options": {
+   "a": "Montane Wet Temperate Forest",
+   "b": "Subtropical Dry Evergreen Forest",
+   "c": "Tropical Moist Deciduous Forest",
+   "d": "Tropical Wet Evergreen Forest"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.13|23|tropicaldeciduousforestsandforestcover"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:12.1.4",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Consider the following States:",
+  "statements": [
+   "1. Arunachal Pradesh",
+   "2. Himachal Pradesh",
+   "3. Mizoram",
+   "In which of the above States do 'Tropical Wet Evergreen Forests' occur?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.13|81|tropicalsemievergreenforests",
+   "5.1|98|tropicalevergreenforests"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:12.2.2",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "If you travel through the Himalayas, you are likely to see which of the following plants naturally growing there?",
+  "statements": [
+   "1. Oak",
+   "2. Rhododendron",
+   "3. Sandalwood",
+   "Select the correct answer using the code given below."
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.13|69|rhododendron"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.7.2",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Consider the following fruits: I. Papaya II. Pineapple III. Guava. How many of the above were brought to India by the Portuguese in the sixteenth and seventeenth centuries?",
+  "statements": [],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All the three",
+   "d": "None"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "6.13|10|nativestatusofcashewpapayaandredsanders"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:12.1.3",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "In India, in which one of the following types of forests is teak a dominant tree species?",
+  "statements": [],
+  "options": {
+   "a": "Tropical moist deciduous forest",
+   "b": "Tropical rainforest",
+   "c": "Tropical thorn scrub forest",
+   "d": "Temperate forest with Grasslands"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "6.13|71|termiteresistanttimber"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:2.22.1",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Conceptual",
+  "question_text": "The 2004 Tsunami showed that mangroves can serve as a reliable safety hedge against coastal calamities. How do mangroves function as a safety hedge?",
+  "statements": [],
+  "options": {
+   "a": "The swamps separate settlements from the sea by a zone where people neither live nor venture",
+   "b": "They provide food and medicines needed after a disaster",
+   "c": "The tall trees with dense canopies serve as shelter during a cyclone or tsunami",
+   "d": "Their extensive roots keep them from being uprooted by storms and tides"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "6.13|73|mangrovecoverbystate"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:10.11.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (National Park - River flowing through the Park):",
+  "statements": [
+   "1. Corbett National Park - Ganga",
+   "2. Kaziranga National Park - Manas",
+   "3. Silent Valley National Park - Kaveri",
+   "Which of the above pairs is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 2",
+   "b": "3 only",
+   "c": "1 and 3",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:13.1.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. The boundaries of a National Park are defined by legislation.",
+   "2. A Biosphere Reserve is declared to conserve a few specific species of flora and fauna.",
+   "3. In a Wildlife Sanctuary, limited biotic interference is permitted.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:13.4.3",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Consider the following pairs:",
+  "statements": [
+   "1. Nokrek Biosphere Reserve - Garo Hills",
+   "2. Logtak (Loktak) Lake - Barail Range",
+   "3. Namdapha National Park - Dafla Hills",
+   "Which of the above pairs is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1, 2 and 3",
+   "d": "None"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:13.5.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Protected area : Well-known for):",
+  "statements": [
+   "1. Bhitarkanika, Odisha : Salt Water Crocodile",
+   "2. Desert National Park, Rajasthan : Great Indian Bustard",
+   "3. Eravikulam, Kerala : Hoolock Gibbon",
+   "Which of the pairs given above is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "1 and 2 only",
+   "c": "2 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:13.5.2",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Which of the following Protected Areas are located in Cauvery basin?",
+  "statements": [
+   "1. Nagarhole National Park",
+   "2. Papikonda National Park",
+   "3. Sathyamangalam Tiger Reserve",
+   "4. Wayanad Wildlife Sanctuary",
+   "Select the correct answer using the code given below:"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 and 4 only",
+   "c": "1, 3 and 4 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:13.7.1",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Natural Vegetation and Forests of India",
+  "type": "Factual",
+  "question_text": "Consider the following pairs:",
+  "statements": [
+   "1. Dampa Tiger Reserve : Mizoram",
+   "2. Gumti Wildlife Sanctuary : Sikkim",
+   "3. Saramati Peak : Nagaland",
+   "Which of the above pairs is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:19.3.1",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Tribes, Languages and Culture",
+  "type": "Factual",
+  "question_text": "With reference to 'Changpa' community of India, consider the following statements:",
+  "statements": [
+   "1. They live mainly in the State of Uttarakhand.",
+   "2. They rear the Pashmina goats that yield fine wool.",
+   "3. They are kept in the category of Scheduled Tribes.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "7.7|79|tribesandtheirstates"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:19.1.2",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Tribes, Languages and Culture",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Tribe - State):",
+  "statements": [
+   "1. Limboo (Limbu) - Sikkim",
+   "2. Karbi - Himachal Pradesh",
+   "3. Dongaria Kondh - Odisha",
+   "4. Bonda - Tamil Nadu",
+   "Which of the above pairs are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 3 only",
+   "b": "2 and 4 only",
+   "c": "1, 3 and 4 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "7.7|79|tribesandtheirstates"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.12.2",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. India has more arable area than China.",
+   "2. The proportion of irrigated area is more in India as compared to China.",
+   "3. The average productivity per hectare in Indian agriculture is higher than that in China.",
+   "How many of the above statements are correct?"
+  ],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All three",
+   "d": "None"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.13.2",
+  "exam_source": "UPSC CSE 2021",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Among the following, which one is the least water-efficient crop?",
+  "statements": [],
+  "options": {
+   "a": "Sugarcane",
+   "b": "Sunflower",
+   "c": "Pearl millet",
+   "d": "Red gram"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.8.3",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Agriculture",
+  "type": "Conceptual",
+  "question_text": "\"The crop is subtropical in nature. A hard frost is injurious to it. It requires at least 210 frost-free days and 50 to 100 centimetres of rainfall for its growth. A light well-drained soil capable of retaining moisture is ideally suited for the cultivation of the crop.\" Which one of the following is that crop?",
+  "statements": [],
+  "options": {
+   "a": "Cotton",
+   "b": "Jute",
+   "c": "Sugarcane",
+   "d": "Tea"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.19.2",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Which of the following is the chief characteristic of 'mixed farming'?",
+  "statements": [],
+  "options": {
+   "a": "Cultivation of both cash crops and food crops",
+   "b": "Cultivation of two or more crops in the same field",
+   "c": "Rearing of animals and cultivation of crops together",
+   "d": "None of the above"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.2.2",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Agriculture",
+  "type": "Conceptual",
+  "question_text": "Due to their extensive rice cultivation, some regions may be contributing to global warming. To what possible reason/reasons is this attributable?",
+  "statements": [
+   "1. The anaerobic conditions associated with rice cultivation cause the emission of methane.",
+   "2. When nitrogen based fertilizers are used, nitrous oxide is emitted from the cultivated soil.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.6.2",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Agriculture",
+  "type": "Conceptual",
+  "question_text": "Though coffee and tea both are cultivated on hill slopes, there is some difference between them regarding their cultivation. Consider the following statements:",
+  "statements": [
+   "1. Coffee plant requires a hot and humid climate of tropical areas whereas tea can be cultivated in both tropical and subtropical areas.",
+   "2. Coffee is propagated by seeds but tea is propagated by stem cuttings only.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.8.4",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Agriculture",
+  "type": "Conceptual",
+  "question_text": "Following are the characteristics of an area in India: hot and humid climate; annual rainfall 200 cm; hill slopes up to 1,100 m; annual temperature range 15°C-30°C. Which crop are you most likely to find there?",
+  "statements": [],
+  "options": {
+   "a": "Mustard",
+   "b": "Cotton",
+   "c": "Pepper",
+   "d": "Virginia Tobacco"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.18.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "An objective of the National Food Security Mission is to increase the production of certain crops through area expansion and productivity enhancement in a sustainable manner in the identified districts of the country. What are those crops?",
+  "statements": [],
+  "options": {
+   "a": "Rice and wheat only",
+   "b": "Rice, wheat and pulses only",
+   "c": "Rice, wheat, pulses and oil seeds only",
+   "d": "Rice, wheat, pulses, oil seeds and vegetables"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.21.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Given below are the names of four energy crops. Which one of them can be cultivated for ethanol?",
+  "statements": [],
+  "options": {
+   "a": "Jatropha",
+   "b": "Maize",
+   "c": "Pongamia",
+   "d": "Sunflower"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.23.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "The approximate representation of land use classification in India is:",
+  "statements": [],
+  "options": {
+   "a": "Net area sown 25%, forests 33%, other areas 42%",
+   "b": "Net area sown 58%, forests 17%, other areas 25%",
+   "c": "Net area sown 43%, forests 29%, other areas 28%",
+   "d": "Net area sown 47%, forests 23%, other areas 30%"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:14.1.3",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "With reference to the cultivation of Kharif crops in India in the last five years, consider the following statements:",
+  "statements": [
+   "1. Area under rice cultivation is the highest.",
+   "2. Area under cultivation of jowar is more than that of oilseeds.",
+   "3. Area of cotton cultivation is more than that of sugarcane.",
+   "4. Area under sugarcane cultivation has steadily decreased.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 and 3 only",
+   "b": "2, 3 and 4 only",
+   "c": "2 and 4 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "8.1|84|croppingseasons"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.1.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Consider the following crops:",
+  "statements": [
+   "1. Cotton",
+   "2. Groundnut",
+   "3. Rice",
+   "4. Wheat",
+   "Which of these are Kharif crops?"
+  ],
+  "options": {
+   "a": "1 and 4 only",
+   "b": "2 and 3 only",
+   "c": "1, 2 and 3 only",
+   "d": "2, 3 and 4 only"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.1|84|croppingseasons"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.6.1",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Consider the following States:",
+  "statements": [
+   "1. Andhra Pradesh",
+   "2. Kerala",
+   "3. Himachal Pradesh",
+   "4. Tripura",
+   "How many of the above are generally known as tea-producing States?"
+  ],
+  "options": {
+   "a": "Only one State",
+   "b": "Only two States",
+   "c": "Only three States",
+   "d": "All four States"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.1|82|leadingcropstates202425"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.9.2",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Region / Well-known for the production of):",
+  "statements": [
+   "1. Kinnaur - Areca nut",
+   "2. Mewat - Mango",
+   "3. Coromandel - Soya bean",
+   "Which of the above pairs is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "1, 2 and 3",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.1|82|leadingcropstates202425"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.4.3",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "A state in India has the following characteristics: 1. Its northern part is arid and semi-arid. 2. Its central part produces cotton. 3. Cultivation of cash crops is predominant over food crops. Which state has all these characteristics?",
+  "statements": [],
+  "options": {
+   "a": "Andhra Pradesh",
+   "b": "Gujarat",
+   "c": "Karnataka",
+   "d": "Tamil Nadu"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "8.1|82|leadingcropstates202425"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.5.1",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "With reference to pulse production in India, consider the following statements:",
+  "statements": [
+   "1. Black gram can be cultivated as both kharif and rabi crops.",
+   "2. Green-gram alone accounts for nearly half of pulse production.",
+   "3. In the last three decades, while the production of kharif pulses has increased the production of rabi pulses has decreased.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3 only",
+   "c": "2 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "8.1|80|peafamilycrops"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.13.1",
+  "exam_source": "UPSC CSE 2012",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Consider the following crops of India:",
+  "statements": [
+   "1. Groundnut",
+   "2. Sesamum",
+   "3. Pearl millet",
+   "Which of the above is/are predominantly rainfed crop/crops?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "2 and 3 only",
+   "c": "3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.1|94|oilseedsandedibleoil"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:6.13.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Agriculture",
+  "type": "Factual",
+  "question_text": "Which of the following countries are well known as the two largest cocoa producers in the world?",
+  "statements": [],
+  "options": {
+   "a": "Algeria and Morocco",
+   "b": "Botswana and Namibia",
+   "c": "Côte d'Ivoire and Ghana",
+   "d": "Madagascar and Mozambique"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:1.8.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Water Resources and Irrigation",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. On Earth, the fresh water available for use amounts to about less than 1% of the total water found.",
+   "2. Of the total fresh water on Earth, 95% is bound up in polar ice caps and glaciers.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "8.2|87|freshwaterdistribution"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.14.1",
+  "exam_source": "UPSC CSE 2016",
+  "topic": "Water Resources and Irrigation",
+  "type": "Conceptual",
+  "question_text": "Which of the following is/are the advantage/advantages of practising drip irrigation?",
+  "statements": [
+   "1. Reduction in weed",
+   "2. Reduction in soil salinity",
+   "3. Reduction in soil erosion",
+   "Select the correct answer using the code given below."
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "1 and 3 only",
+   "d": "None of the above is an advantage of practising drip irrigation"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.2|36|waterconservationandmanagementinitiatives"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.17.1",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Water Resources and Irrigation",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Programme / Ministry):",
+  "statements": [
+   "1. Drought-Prone Area Programme - Ministry of Agriculture",
+   "2. Desert Development Programme - Ministry of Environment and Forests",
+   "3. National Watershed Development Project for Rainfed Areas - Ministry of Rural Development",
+   "Which of the above pairs is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "1 and 3 only",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.2|36|waterconservationandmanagementinitiatives"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.17.2",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Water Resources and Irrigation",
+  "type": "Factual",
+  "question_text": "What are the benefits of implementing the 'Integrated Watershed Development Programme'?",
+  "statements": [
+   "1. Prevention of soil runoff",
+   "2. Linking the country's perennial rivers with seasonal rivers",
+   "3. Rainwater harvesting and recharge of groundwater table",
+   "4. Regeneration of natural vegetation",
+   "Select the correct answer using the code given below:"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "2, 3 and 4 only",
+   "c": "1, 3 and 4 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.2|36|waterconservationandmanagementinitiatives"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:5.9.1",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Water Resources and Irrigation",
+  "type": "Factual",
+  "question_text": "Which of the following has/have shrunk immensely/dried up in the recent past due to human activities: 1. Aral Sea 2. Black Sea 3. Lake Baikal?",
+  "statements": [],
+  "options": {
+   "a": "1 only",
+   "b": "2 and 3",
+   "c": "2 only",
+   "d": "1 and 3"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:5.9.2",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Water Resources and Irrigation",
+  "type": "Factual",
+  "question_text": "Which one of the following lakes of West Africa has become dry and turned into a desert?",
+  "statements": [],
+  "options": {
+   "a": "Lake Victoria",
+   "b": "Lake Faguibine",
+   "c": "Lake Oguta",
+   "d": "Lake Volta"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:15.1.1",
+  "exam_source": "UPSC CSE 2020",
+  "topic": "Minerals and Mining",
+  "type": "Conceptual",
+  "question_text": "Consider the following minerals:",
+  "statements": [
+   "1. Bentonite",
+   "2. Chromite",
+   "3. Kyanite",
+   "4. Sillimanite",
+   "In India, which of the above is/are officially designated as major minerals?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "4 only",
+   "c": "1 and 3 only",
+   "d": "2, 3 and 4 only"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:15.1.2",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Minerals and Mining",
+  "type": "Conceptual",
+  "question_text": "With reference to the management of minor minerals in India, consider the following statements:",
+  "statements": [
+   "1. Sand is a 'minor mineral' according to the prevailing law in the country.",
+   "2. State Governments have the power to grant mining leases of minor minerals, but the powers regarding the formation of rules related to the grant of minor minerals lie with the Central Government.",
+   "3. The State Government has the power to frame rules to prevent illegal mining of minor minerals.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 and 3 only",
+   "b": "2 and 3 only",
+   "c": "3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:15.11.4",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "With reference to the mineral resources of India, consider the following pairs (Mineral - 90% natural sources in):",
+  "statements": [
+   "1. Copper - Jharkhand",
+   "2. Nickel - Orissa",
+   "3. Tungsten - Kerala",
+   "Which of the pairs given above is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "2 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "8.3|89|mineraldistribution"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:6.8.3",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "Consider the following pairs: I. Botswana : Diamond II. Chile : Lithium III. Indonesia : Nickel. In how many of the above pairs is the information correctly matched?",
+  "statements": [],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All the three",
+   "d": "None"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.3|7|leadingproducercountriesofmineralsandmetals"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.8.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. Statement-I: Switzerland is one of the leading exporters of gold in terms of value.",
+   "2. Statement-II: Switzerland has the second largest gold reserves in the world.",
+   "Which one of the following is correct in respect of the above statements?"
+  ],
+  "options": {
+   "a": "Both are correct and Statement-II explains Statement-I",
+   "b": "Both are correct and Statement-II is not the correct explanation",
+   "c": "Statement-I is correct but Statement-II is incorrect",
+   "d": "Statement-I is incorrect but Statement-II is correct"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.3|7|leadingproducercountriesofmineralsandmetals"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.9.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "About three-fourths of the world's cobalt, a metal required for the manufacture of batteries for electric motor vehicles, is produced by:",
+  "statements": [],
+  "options": {
+   "a": "Argentina",
+   "b": "Botswana",
+   "c": "The Democratic Republic of the Congo",
+   "d": "Kazakhstan"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.3|7|leadingproducercountriesofmineralsandmetals",
+   "8.3|69|katangazambiacopperbelt"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.12.1",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. In India, State Governments do not have the power to auction non-coal mines.",
+   "2. Andhra Pradesh and Jharkhand do not have gold mines.",
+   "3. Rajasthan has iron ore mines.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 and 2",
+   "b": "2 only",
+   "c": "1 and 3",
+   "d": "3 only"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.3|44|minesandassociatedminerals"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.8.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "Consider the following statements:",
+  "statements": [
+   "1. Natural gas occurs in the Gondwana beds.",
+   "2. Mica occurs in abundance in Kodarma.",
+   "3. Dharwars are famous for petroleum.",
+   "Which of the statements given above is/are correct?"
+  ],
+  "options": {
+   "a": "1 and 2",
+   "b": "2 only",
+   "c": "2 and 3",
+   "d": "None"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "8.3|54|mica",
+   "8.3|72|kodermahazaribaghmicabelt"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.5.1",
+  "exam_source": "UPSC CSE 2022",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "With reference to India, consider the following statements:",
+  "statements": [
+   "1. Monazite is a source of rare earths.",
+   "2. Monazite contains thorium.",
+   "3. Monazite occurs naturally in the entire Indian coastal sands in India.",
+   "4. In India, government bodies only can process or export monazite.",
+   "Which of the statements given above are correct?"
+  ],
+  "options": {
+   "a": "1, 2 and 3 only",
+   "b": "1, 2 and 4 only",
+   "c": "3 and 4 only",
+   "d": "1, 2, 3 and 4"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "8.3|57|monazitedepositsinindia"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.5.2",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Minerals and Mining",
+  "type": "Factual",
+  "question_text": "Ilmenite and rutile, abundantly available in certain coastal tracts of India, are rich sources of which one of the following?",
+  "statements": [],
+  "options": {
+   "a": "Aluminium",
+   "b": "Copper",
+   "c": "Iron",
+   "d": "Titanium"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.3|90|ilmeniteandrutile"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.2.1",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Coal, Petroleum and Natural Gas",
+  "type": "Factual",
+  "question_text": "In India, the steel production industry requires the import of:",
+  "statements": [],
+  "options": {
+   "a": "Saltpetre",
+   "b": "Rock phosphate",
+   "c": "Coking coal",
+   "d": "All of the above"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.4|83|coalinindia"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.2.2",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Coal, Petroleum and Natural Gas",
+  "type": "Factual",
+  "question_text": "Which of the following is/are the characteristic/characteristics of Indian coal?",
+  "statements": [
+   "1. High ash content",
+   "2. Low sulphur content",
+   "3. Low ash fusion temperature",
+   "Select the correct answer using the codes given below:"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "2 only",
+   "c": "1 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "8.4|83|coalinindia"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:4.8.2",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Coal, Petroleum and Natural Gas",
+  "type": "Conceptual",
+  "question_text": "Which one of the following is the appropriate reason to consider the Gondwana rocks as the most important of rock systems of India?",
+  "statements": [],
+  "options": {
+   "a": "More than 90% of limestone reserves of India are found in them",
+   "b": "More than 90% of India's coal reserves are found in them",
+   "c": "More than 90% of fertile black cotton soils are spread over them",
+   "d": "None of the reasons given above is appropriate"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "8.4|83|coalinindia"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:15.10.3",
+  "exam_source": "UPSC CSE 2016",
+  "topic": "Coal, Petroleum and Natural Gas",
+  "type": "Factual",
+  "question_text": "In which of the following regions of India are shale gas resources found?",
+  "statements": [
+   "1. Cambay Basin",
+   "2. Cauvery Basin",
+   "3. Krishna-Godavari Basin",
+   "Select the correct answer using the code given below."
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "2 and 3 only",
+   "d": "1, 2 and 3"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.4|50|shalegasbasins"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:14.24.1",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Coal, Petroleum and Natural Gas",
+  "type": "Factual",
+  "question_text": "The lower Gangetic plain is characterised by a humid climate with high temperature throughout the year. Which one among the following pairs of crops is most suitable for this region?",
+  "statements": [],
+  "options": {
+   "a": "Paddy and cotton",
+   "b": "Wheat and Jute",
+   "c": "Paddy and Jute",
+   "d": "Wheat and cotton"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "8.4|61|juteproducingstates"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:16.1.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Power and Renewable Energy",
+  "type": "Factual",
+  "question_text": "With reference to coal-based thermal power plants in India, consider the following statements:",
+  "statements": [
+   "1. None of them uses seawater.",
+   "2. None of them are set up in water-stressed districts.",
+   "3. None of them is privately owned.",
+   "How many of the above statements are correct?"
+  ],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All three",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.5|43|indiaselectricitysector"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:17.1.3",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Industries",
+  "type": "Factual",
+  "question_text": "Consider the following towns of India:",
+  "statements": [
+   "1. Bhadrachalam",
+   "2. Chanderi",
+   "3. Kancheepuram",
+   "4. Karnal",
+   "Which of the above are famous for the production of traditional sarees/fabric?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "2 and 3 only",
+   "c": "1, 2 and 3",
+   "d": "1, 3 and 4"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:17.4.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Industries",
+  "type": "Factual",
+  "question_text": "Which one among the following industries is the maximum consumer of water in India?",
+  "statements": [],
+  "options": {
+   "a": "Engineering",
+   "b": "Paper and pulp",
+   "c": "Textiles",
+   "d": "Thermal power"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:17.2.1",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Industries",
+  "type": "Conceptual",
+  "question_text": "Tamil Nadu is a leading producer of mill-made cotton yarn in the country. What could be the reason?",
+  "statements": [
+   "1. Black cotton soil is the predominant type of soil in the State.",
+   "2. Rich pool of skilled labour is available.",
+   "Which of the above is/are the correct reasons?"
+  ],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:17.13.1",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "Consider the following statements about river bridges connecting India with neighbouring countries: 1. The 'Maitri Setu' over the Feni river connects India's Ramgarh to Bangladesh's Sabroom. 2. The Jhulaghat suspension bridge connects India with Myanmar. 3. Mechi Setu and its approach roads connect Panitanki Bypass in India with Kakarvitta in Nepal. Which is/are correct?",
+  "statements": [],
+  "options": {
+   "a": "1 and 2",
+   "b": "2 and 3",
+   "c": "1 only",
+   "d": "3 only"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:17.12.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "With reference to India's projects on connectivity, consider the following statements:",
+  "statements": [
+   "1. East-West Corridor under Golden Quadrilateral Project connects Dibrugarh and Surat.",
+   "2. The Trilateral Highway connects Moreh in Manipur and Chiang Mai in Thailand via Myanmar.",
+   "3. Bangladesh-China-India-Myanmar Economic Corridor connects Varanasi in Uttar Pradesh with Kunming in China.",
+   "How many of the above statements are correct?"
+  ],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All three",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:17.9.2",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (National Highway - Cities connected):",
+  "statements": [
+   "1. NH4 : Chennai and Hyderabad",
+   "2. NH6 : Mumbai and Kolkata",
+   "3. NH15 : Ahmedabad and Jodhpur",
+   "Which of the above pairs is/are correctly matched?"
+  ],
+  "options": {
+   "a": "1 and 2 only",
+   "b": "3 only",
+   "c": "1, 2 and 3",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:5.1.5",
+  "exam_source": "UPSC CSE 2011",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "Between India and East Asia, navigation time and distance can be greatly reduced by: 1. Deepening the Malacca Strait 2. Opening a Kra Isthmus canal. Which is/are correct?",
+  "statements": [],
+  "options": {
+   "a": "1 only",
+   "b": "2 only",
+   "c": "Both 1 and 2",
+   "d": "Neither 1 nor 2"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "8.7|3|canalsandthewaterbodiestheyconnect"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:5.1.4",
+  "exam_source": "UPSC CSE 2010",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "Which one of the following can one come across while travelling through the Strait of Malacca?",
+  "statements": [],
+  "options": {
+   "a": "Bali",
+   "b": "Brunei",
+   "c": "Java",
+   "d": "Singapore"
+  },
+  "tick_answer": "d",
+  "topics": [
+   "8.7|3|canalsandthewaterbodiestheyconnect"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:17.5.3",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "In what way(s) does the Vizhinjam International Seaport represent a structural shift in India's maritime trade and logistics policy? 1. By functioning exclusively as a domestic cargo hub to eliminate the need for foreign collaborations. 2. By focusing primarily on passenger cruise tourism and heritage shipping. 3. By leveraging its natural deep draft and strategic location to reduce dependence on foreign trans-shipment ports and reposition India in regional maritime trade.",
+  "statements": [],
+  "options": {
+   "a": "1 only",
+   "b": "1 and 2",
+   "c": "2 and 3",
+   "d": "3 only"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "8.7|33|sagarmalaprogramme"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:17.5.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "Consider the following pairs:",
+  "statements": [
+   "1. Kamarajar Port - First major port in India registered as a company",
+   "2. Mundra Port - Largest privately owned port in India",
+   "3. Visakhapatnam - Largest container port in India",
+   "How many of the above pairs are correctly matched?"
+  ],
+  "options": {
+   "a": "Only one pair",
+   "b": "Only two pairs",
+   "c": "All three pairs",
+   "d": "None of the pairs"
+  },
+  "tick_answer": "b",
+  "topics": [
+   "8.7|33|sagarmalaprogramme"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:5.1.3",
+  "exam_source": "UPSC CSE 2026",
+  "topic": "Transport, Canals and Pipelines",
+  "type": "Factual",
+  "question_text": "Ships from which of the following countries have to cross the Strait of Hormuz to reach out to the Indian Ocean? 1. Bahrain 2. Syria 3. Qatar 4. Egypt",
+  "statements": [],
+  "options": {
+   "a": "1 and 2",
+   "b": "1 and 3",
+   "c": "2 and 3",
+   "d": "3 and 4"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.9.1",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Environment, Biodiversity and Conservation",
+  "type": "Factual",
+  "question_text": "Which one of the following is a part of the Congo Basin?",
+  "statements": [],
+  "options": {
+   "a": "Cameroon",
+   "b": "Nigeria",
+   "c": "South Sudan",
+   "d": "Uganda"
+  },
+  "tick_answer": "a",
+  "topics": [
+   "9.1|30|peatlandcarboninthecongobasin"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:20.10.2",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Consider the following countries: I. Bolivia II. Brazil III. Colombia IV. Ecuador V. Paraguay VI. Venezuela. The Andes mountain range passes through how many of these countries?",
+  "statements": [],
+  "options": {
+   "a": "Only two",
+   "b": "Only three",
+   "c": "Only four",
+   "d": "Only five"
+  },
+  "tick_answer": "c",
+  "topics": [
+   "9.7|100|venezuelaandtheandes"
+  ]
+ },
+ {
+  "source_ref": "geo-pyq:5.3.4",
+  "exam_source": "UPSC CSE 2025",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Consider the following pairs: I. Mallorca : Italy II. Normandy : Spain III. Sardinia : France. In how many of the above rows is the given information correctly matched?",
+  "statements": [],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "All the three",
+   "d": "None"
+  },
+  "tick_answer": "d",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.1.3",
+  "exam_source": "UPSC CSE 2023",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "How many of these share a land border with Ukraine: 1. Bulgaria 2. Czech Republic 3. Hungary 4. Latvia 5. Lithuania 6. Romania?",
+  "statements": [],
+  "options": {
+   "a": "Only two",
+   "b": "Only three",
+   "c": "Only four",
+   "d": "Only five"
+  },
+  "tick_answer": "a",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.2.1",
+  "exam_source": "UPSC CSE 2015",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Which one of the following countries of South-West Asia does not open out to the Mediterranean Sea?",
+  "statements": [],
+  "options": {
+   "a": "Syria",
+   "b": "Jordan",
+   "c": "Lebanon",
+   "d": "Israel"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.13.1",
+  "exam_source": "UPSC CSE 2024",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "How many of the following have a border with the North Sea: 1. Finland 2. Germany 3. Norway 4. Russia?",
+  "statements": [],
+  "options": {
+   "a": "Only one",
+   "b": "Only two",
+   "c": "Only three",
+   "d": "All four"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.13.2",
+  "exam_source": "UPSC CSE 2019",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Sea : Bordering country). Which are correctly matched?",
+  "statements": [
+   "1. Adriatic Sea : Albania",
+   "2. Black Sea : Croatia",
+   "3. Caspian Sea : Kazakhstan",
+   "4. Mediterranean Sea : Morocco",
+   "5. Red Sea : Syria"
+  ],
+  "options": {
+   "a": "1, 2 and 4 only",
+   "b": "1, 3 and 4 only",
+   "c": "2 and 5 only",
+   "d": "1, 2, 3, 4 and 5"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.13.3",
+  "exam_source": "UPSC CSE 2017",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "The Mediterranean Sea is a border of which of the following countries: 1. Jordan 2. Iraq 3. Lebanon 4. Syria?",
+  "statements": [],
+  "options": {
+   "a": "1, 2 and 3 only",
+   "b": "2 and 3 only",
+   "c": "3 and 4 only",
+   "d": "1, 3 and 4 only"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.13.4",
+  "exam_source": "UPSC CSE 2014",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Turkey is located between:",
+  "statements": [],
+  "options": {
+   "a": "Black Sea and Caspian Sea",
+   "b": "Black Sea and Mediterranean Sea",
+   "c": "Gulf of Suez and Mediterranean Sea",
+   "d": "Gulf of Aqaba and Dead Sea"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.14.1",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Region : Country). Which are correctly matched?",
+  "statements": [
+   "1. Catalonia : Spain",
+   "2. Crimea : Hungary",
+   "3. Mindanao : Philippines",
+   "4. Oromia : Nigeria"
+  ],
+  "options": {
+   "a": "1, 2 and 3",
+   "b": "3 and 4 only",
+   "c": "1 and 3 only",
+   "d": "2 and 4 only"
+  },
+  "tick_answer": "c",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.14.2",
+  "exam_source": "UPSC CSE 2018",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Consider the following pairs (Town : Country). Which are correctly matched?",
+  "statements": [
+   "1. Aleppo : Syria",
+   "2. Kirkuk : Yemen",
+   "3. Mosul : Palestine",
+   "4. Mazar-i-Sharif : Afghanistan"
+  ],
+  "options": {
+   "a": "1 and 2",
+   "b": "1 and 4",
+   "c": "2 and 3",
+   "d": "3 and 4"
+  },
+  "tick_answer": "b",
+  "topics": []
+ },
+ {
+  "source_ref": "geo-pyq:20.15.1",
+  "exam_source": "UPSC CSE 2013",
+  "topic": "Places and Festivals in News",
+  "type": "Factual",
+  "question_text": "Which one of the following pairs is correctly matched (Geographical Feature : Region)?",
+  "statements": [],
+  "options": {
+   "a": "Abyssinian Plateau : Arabia",
+   "b": "Atlas Mountains : North-Western Africa",
+   "c": "Guiana Highlands : South-Western Africa",
+   "d": "Okavango Basin : Patagonia"
+  },
+  "tick_answer": "b",
+  "topics": []
+ }
+]

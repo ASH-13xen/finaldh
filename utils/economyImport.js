@@ -16,6 +16,8 @@ import { getSubject } from './masterSubjects.js';
 
 export const imageStorageKey = (subject, key) => `master-images/${subject}/${key}`;
 
+export const imageType = (key) => (key.endsWith('.jpg') ? 'image/jpeg' : 'image/png');
+
 // Upload the parser's cropped images (images[].file in `dir`) to storage and give each its key
 // (content hash, so re-running uploads nothing new). Mutates `parsed`; returns { uploaded, reused, missing }.
 export const uploadParsedImages = async (parsed, dir, subject) => {
@@ -26,11 +28,12 @@ export const uploadParsedImages = async (parsed, dir, subject) => {
       const file = path.join(dir, path.basename(im.file));
       if (!fs.existsSync(file)) { report.missing.push(im.file); continue; }
       const bytes = fs.readFileSync(file);
-      im.key = `${crypto.createHash('sha1').update(bytes).digest('hex')}.png`;
+      const ext = /\.jpe?g$/i.test(file) ? 'jpg' : 'png';
+      im.key = `${crypto.createHash('sha1').update(bytes).digest('hex')}.${ext}`;
       const Key = imageStorageKey(subject, im.key);
       const exists = await r2Client.send(new HeadObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key })).then(() => true, () => false);
       if (exists) { report.reused++; continue; }
-      await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key, Body: bytes, ContentType: 'image/png', CacheControl: 'private, max-age=31536000, immutable' }));
+      await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key, Body: bytes, ContentType: imageType(im.key), CacheControl: 'private, max-age=31536000, immutable' }));
       report.uploaded++;
     }
   }
@@ -54,22 +57,32 @@ const cleanSpan = (s) => {
   return out.t || out.m ? out : null;
 };
 
+// box / table-row fields of a block (see the EconomyTopic model); nothing for a plain line
+export const BLOCK_BOXES = ['context', 'trap', 'value', 'pyq', 'caption'];
+export const blockExtras = (b, spansOf) => ({
+  ...(BLOCK_BOXES.includes(b?.box) ? { box: b.box } : {}),
+  ...(Array.isArray(b?.cells) && b.cells.length ? { cells: b.cells.slice(0, 12).map((c) => ({ spans: spansOf(c?.spans) })) } : {}),
+});
+
+const cleanSpans = (spans) => (Array.isArray(spans) ? spans : []).map(cleanSpan).filter(Boolean);
 const cleanBlocks = (blocks) => (Array.isArray(blocks) ? blocks : [])
   .map((b) => ({
     level: Math.max(0, Math.min(3, Number(b?.level) || 0)),
     glyph: typeof b?.glyph === 'string' ? b.glyph.slice(0, 4) : null,
     heading: !!b?.heading,
-    spans: (Array.isArray(b?.spans) ? b.spans : []).map(cleanSpan).filter(Boolean),
+    spans: cleanSpans(b?.spans),
+    ...blockExtras(b, cleanSpans),
   }))
-  .filter((b) => b.spans.length);
+  .filter((b) => b.spans.length || b.cells);
 
 // Images keep only entries that already have a storage key: the CLI importer uploads the parser's
 // cropped files first (uploadParsedImages) and fills the keys in.
-export const IMAGE_KEY_RE = /^[a-f0-9]{40}\.png$/;
+export const IMAGE_KEY_RE = /^[a-f0-9]{40}\.(png|jpg)$/;
 const cleanImages = (images) => (Array.isArray(images) ? images : [])
   .filter((im) => IMAGE_KEY_RE.test(im?.key || ''))
   .slice(0, 30)
-  .map((im) => ({ key: im.key, w: Math.max(0, Number(im.w) || 0), h: Math.max(0, Number(im.h) || 0), at: Math.max(0, parseInt(im.at, 10) || 0) }));
+  .map((im) => ({ key: im.key, w: Math.max(0, Number(im.w) || 0), h: Math.max(0, Number(im.h) || 0), at: Math.max(0, parseInt(im.at, 10) || 0),
+    ...(im.part === 'peripheral' ? { part: 'peripheral' } : {}), ...(im.caption ? { caption: clip(im.caption, 200) } : {}) }));
 
 // Validates + normalises; returns { topics, errors }.
 export const normaliseParsed = (parsed, subjectKey = 'economy') => {
@@ -96,6 +109,7 @@ export const normaliseParsed = (parsed, subjectKey = 'economy') => {
       themeKey,
       source: t.source,
       sourceTheme: clip(t.sourceTheme, 200),
+      ...(t.section ? { section: clip(t.section, 200) } : {}),
       number: Number.isInteger(t.number) ? t.number : null,
       title,
       order: i,
@@ -121,6 +135,7 @@ export const normaliseParsed = (parsed, subjectKey = 'economy') => {
 
 export const seedThemes = async (subjectKey = 'economy') => {
   const subject = getSubject(subjectKey);
+  if (!subject?.themes?.length) return;
   await EconomyTheme.bulkWrite(subject.themes.map((t) => ({
     updateOne: {
       filter: { key: t.key },
