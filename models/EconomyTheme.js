@@ -11,6 +11,9 @@ const economyThemeSchema = new mongoose.Schema({
   // Master File subject (utils/masterSubjects.js). Economy themes made before the hub have no
   // value here; themeSubjectFilter() treats missing as economy.
   subject: { type: String, default: 'economy', index: true },
+  // Coaching-brand Master File inside a subject (e.g. 'default', 'vajiram', 'pw').
+  // Missing / null / 'default' all belong to the subject's original Master File.
+  brand: { type: String, default: 'default', index: true },
   title: { type: String, required: true },
   description: { type: String, default: '' },
   order: { type: Number, default: 0 },

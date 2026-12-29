@@ -107,8 +107,49 @@ export const MASTER_SUBJECTS = {
 
 export const SUBJECT_KEYS = Object.keys(MASTER_SUBJECTS);
 
+export const DEFAULT_BRAND = 'default';
+export const normBrand = (brand) => {
+  const k = slug(brand || '');
+  return !k || k === DEFAULT_BRAND ? DEFAULT_BRAND : k;
+};
+export const scopeKey = (subject, brand = DEFAULT_BRAND) => {
+  const b = normBrand(brand);
+  return b === DEFAULT_BRAND ? subject : `${subject}::${b}`;
+};
+
 // In-memory cache of admin-created subjects loaded from MasterSetting (isDynamic: true).
 const dynamicCache = new Map();
+
+const themePrefixOf = (subjectKey) => ({ economy: 'econ', polity: 'polity', environment: 'env', geography: 'geo' }[subjectKey] || subjectKey);
+
+const buildBrandDescriptor = (subjectBase, brandDoc) => {
+  const bKey = normBrand(brandDoc?.key);
+  if (bKey === DEFAULT_BRAND) {
+    return {
+      ...subjectBase,
+      brand: DEFAULT_BRAND,
+      brandTitle: subjectBase.title,
+      brandBlurb: subjectBase.blurb || '',
+      brandColor: subjectBase.color || '',
+      isDefaultBrand: true,
+      scopeKey: scopeKey(subjectBase.key, DEFAULT_BRAND),
+    };
+  }
+  const themes = (brandDoc.themes || []).map((t, i) => ({ key: t.key, title: t.title, order: t.order ?? i + 1 }));
+  return {
+    ...subjectBase,
+    brand: bKey,
+    brandTitle: brandDoc.title || bKey,
+    brandBlurb: brandDoc.blurb || '',
+    brandColor: brandDoc.color || subjectBase.color || 'teal',
+    isDefaultBrand: false,
+    isDynamicThemes: true,
+    themes,
+    themeForTopic: ({ sourceTheme }) => themeByHeading(themes)(sourceTheme),
+    sourcePdfKey: `${subjectBase.key}-${bKey}-master-pdf`,
+    scopeKey: scopeKey(subjectBase.key, bKey),
+  };
+};
 
 const buildDynamicSubject = (doc) => {
   const themes = (doc.themes || []).map((t, i) => ({ key: t.key, title: t.title, order: t.order ?? i + 1 }));
@@ -123,6 +164,7 @@ const buildDynamicSubject = (doc) => {
     pyqSubject: doc.pyqSubject || `${doc.title || doc.subject} UPSC PYQs`,
     hasPyqBank: true,
     isDynamic: true,
+    isDynamicThemes: true,
   };
 };
 
@@ -141,16 +183,49 @@ export const getAllSubjects = async () => {
 
 export const getSubject = (key) => MASTER_SUBJECTS[key] || dynamicCache.get(key) || null;
 
-export const getSubjectAsync = async (key) => {
-  if (MASTER_SUBJECTS[key]) return MASTER_SUBJECTS[key];
-  const doc = await MasterSetting.findOne({ subject: key, isDynamic: true }).lean();
-  if (!doc) {
-    dynamicCache.delete(key);
-    return null;
+export const getSubjectAsync = async (key, brand = DEFAULT_BRAND) => {
+  const bKey = normBrand(brand);
+  let base = MASTER_SUBJECTS[key] || null;
+  const doc = await MasterSetting.findOne({ subject: key }).lean();
+  if (!base) {
+    if (!doc?.isDynamic) {
+      dynamicCache.delete(key);
+      return null;
+    }
+    base = buildDynamicSubject(doc);
+    dynamicCache.set(key, base);
   }
-  const built = buildDynamicSubject(doc);
-  dynamicCache.set(key, built);
-  return built;
+  if (bKey === DEFAULT_BRAND) return buildBrandDescriptor(base, null);
+  const brandDoc = (doc?.brands || []).find((b) => b.key === bKey);
+  if (!brandDoc) return null;
+  return buildBrandDescriptor(base, brandDoc);
+};
+
+/** Return every brand descriptor for a subject: [default, ...customBrands]. */
+export const getSubjectBrandsAsync = async (key) => {
+  const base = await getSubjectAsync(key, DEFAULT_BRAND);
+  if (!base) return [];
+  const doc = await MasterSetting.findOne({ subject: key }).select('brands').lean();
+  return [
+    base,
+    ...(doc?.brands || []).map((b) => buildBrandDescriptor(MASTER_SUBJECTS[key] || base, b)),
+  ];
+};
+
+/** Return all subjects with their nested brands array. */
+export const getAllSubjectsWithBrands = async () => {
+  const [subjects, settings] = await Promise.all([
+    getAllSubjects(),
+    MasterSetting.find({}).select('subject brands').lean(),
+  ]);
+  const bySubject = new Map(settings.map((s) => [s.subject, s.brands || []]));
+  return subjects.map((s) => ({
+    ...s,
+    brands: [
+      buildBrandDescriptor(s, null),
+      ...(bySubject.get(s.key) || []).map((b) => buildBrandDescriptor(s, b)),
+    ],
+  }));
 };
 
 /** Create a new dynamic Master File subject in Mongo. Returns the built subject descriptor. */
@@ -173,39 +248,86 @@ export const createDynamicSubject = async ({ title, key: rawKey, blurb = '', col
         color: String(color || 'teal').trim().slice(0, 30),
         pyqSubject: `${cleanTitle} UPSC PYQs`,
       },
-      $setOnInsert: { themes: [], show: {} },
+      $setOnInsert: { themes: [], show: {}, brands: [] },
     },
     { upsert: true, returnDocument: 'after' }
   ).lean();
   const built = buildDynamicSubject(doc);
   dynamicCache.set(key, built);
-  return built;
+  return buildBrandDescriptor(built, null);
 };
 
-/** Merge newly discovered theme headings into a dynamic subject (preserves existing order/keys). */
-export const registerSubjectThemes = async (subjectKey, headings) => {
-  const subj = await getSubjectAsync(subjectKey);
+/** Create a new coaching-brand Master File inside an existing subject (e.g. Vajiram inside Geography). */
+export const createMasterBrand = async (subjectKey, { title, key: rawKey, blurb = '', color = 'teal' }) => {
+  const base = await getSubjectAsync(subjectKey, DEFAULT_BRAND);
+  if (!base) throw Object.assign(new Error(`Unknown subject "${subjectKey}"`), { status: 404 });
+  const cleanTitle = String(title || '').trim().slice(0, 100);
+  if (!cleanTitle) throw Object.assign(new Error('Brand / Master File name is required'), { status: 400 });
+  const key = slug(rawKey || cleanTitle).slice(0, 48);
+  if (!key || key === DEFAULT_BRAND || !/^[a-z0-9][a-z0-9-]*$/.test(key)) {
+    throw Object.assign(new Error('Invalid brand name'), { status: 400 });
+  }
+  const existing = await MasterSetting.findOne({ subject: subjectKey }).select('brands').lean();
+  if ((existing?.brands || []).some((b) => b.key === key)) {
+    throw Object.assign(new Error(`"${cleanTitle}" already exists inside ${base.title}`), { status: 409 });
+  }
+  const brandDoc = {
+    key,
+    title: cleanTitle,
+    blurb: String(blurb || '').trim().slice(0, 260),
+    color: String(color || 'teal').trim().slice(0, 30),
+    show: {},
+    themes: [],
+  };
+  await MasterSetting.findOneAndUpdate(
+    { subject: subjectKey },
+    {
+      $push: { brands: brandDoc },
+      $setOnInsert: { subject: subjectKey, show: {}, themes: [] },
+    },
+    { upsert: true }
+  );
+  return buildBrandDescriptor(MASTER_SUBJECTS[subjectKey] || base, brandDoc);
+};
+
+/** Merge newly discovered theme headings into a dynamic subject or a brand Master File. */
+export const registerSubjectThemes = async (subjectKey, headings, brand = DEFAULT_BRAND) => {
+  const bKey = normBrand(brand);
+  const subj = await getSubjectAsync(subjectKey, bKey);
   if (!subj) return null;
+  const isCustomBrand = bKey !== DEFAULT_BRAND;
+  if (!isCustomBrand && !subj.isDynamic) return subj;
+
   const list = [...subj.themes];
   let changed = false;
+  const prefix = isCustomBrand ? `${themePrefixOf(subjectKey)}--${bKey}` : subjectKey;
   for (const h of headings || []) {
     const clean = String(h || '').trim();
     if (!clean) continue;
     const matched = themeByHeading(list)(clean);
     if (matched) continue;
-    const baseKey = `${subjectKey}-${slug(clean)}`;
+    const baseKey = `${prefix}-${slug(clean)}`;
     let key = baseKey;
     for (let n = 2; list.some((t) => t.key === key); n++) key = `${baseKey}-${n}`;
     list.push({ key, title: clean, order: list.length + 1 });
     changed = true;
   }
-  if (changed && subj.isDynamic) {
-    await MasterSetting.updateOne({ subject: subjectKey }, { $set: { themes: list } });
-    return getSubjectAsync(subjectKey);
+  if (changed) {
+    if (isCustomBrand) {
+      await MasterSetting.updateOne({ subject: subjectKey, 'brands.key': bKey }, { $set: { 'brands.$.themes': list } });
+    } else {
+      await MasterSetting.updateOne({ subject: subjectKey }, { $set: { themes: list } });
+    }
+    return getSubjectAsync(subjectKey, bKey);
   }
   return subj;
 };
 
-/** Mongo filter for the themes of a subject. Economy themes predate the field, so they may lack it. */
-export const themeSubjectFilter = (subject) =>
-  (subject === 'economy' ? { subject: { $in: [null, 'economy'] } } : { subject });
+/** Mongo filter for the themes of a subject (+ optional brand). Legacy docs without brand belong to 'default'. */
+export const themeSubjectFilter = (subject, brand = DEFAULT_BRAND) => {
+  const bKey = normBrand(brand);
+  return {
+    ...(subject === 'economy' ? { subject: { $in: [null, 'economy'] } } : { subject }),
+    ...(bKey === DEFAULT_BRAND ? { brand: { $in: [null, DEFAULT_BRAND] } } : { brand: bKey }),
+  };
+};

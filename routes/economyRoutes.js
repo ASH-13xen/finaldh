@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { authenticateToken } from '../middlewares/authMiddleware.js';
-import { getSubjectAsync } from '../utils/masterSubjects.js';
+import { getSubjectAsync, DEFAULT_BRAND, normBrand } from '../utils/masterSubjects.js';
 import {
   listThemes,
   getTheme,
@@ -66,8 +66,9 @@ router.use(authenticateToken);
 router.use(async (req, res, next) => {
   try {
     req.subject = req.params.subject || 'economy';
-    const subj = await getSubjectAsync(req.subject);
-    if (!subj) return res.status(404).json({ error: 'Unknown Master File subject' });
+    req.brand = normBrand(req.params.brand || DEFAULT_BRAND);
+    const subj = await getSubjectAsync(req.subject, req.brand);
+    if (!subj) return res.status(404).json({ error: req.brand === DEFAULT_BRAND ? 'Unknown Master File subject' : 'Unknown Master File brand' });
     req.subjectObj = subj;
     next();
   } catch (err) {

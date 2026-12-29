@@ -61,8 +61,9 @@ const economyTopicSchema = new mongoose.Schema({
   importKey: { type: String, required: true, unique: true },
 
   // Layered on by admins (optionally AI-drafted) — never overwritten by a re-import.
-  facts: { type: [String], default: [] },          // relatable, real-world hooks
-  research: { type: String, default: '' },         // crisp "beyond the book" note (plain text, \n-separated)
+  facts: { type: [String], default: [] },          // "Conceptual depth" box
+  additionalFacts: { type: String, default: '' },  // "Additional facts" box (plain text, \n-separated)
+  research: { type: String, default: '' },         // "Peripheral knowledge" box (plain text, \n-separated)
   extrasStatus: { type: String, enum: ['none', 'draft', 'published'], default: 'none' },
 
   hidden: { type: Boolean, default: false },       // admin can hide a junk / duplicate topic
