@@ -25,6 +25,10 @@ const blockSchema = new mongoose.Schema({
   glyph: { type: String, default: null },     // null = plain paragraph
   heading: { type: Boolean, default: false }, // a sub-heading inside the topic
   spans: { type: [spanSchema], default: [] },
+  // Word-file subjects (Geography): a line of a coloured box — consecutive lines make one box …
+  box: { type: String, enum: ['context', 'trap', 'value', 'pyq', 'caption'] },
+  // … or one table row (spans is then empty; heading = the header row).
+  cells: { type: [new mongoose.Schema({ spans: { type: [spanSchema], default: [] } }, { _id: false })], default: undefined },
 }, { _id: false });
 
 // A diagram cropped from the PDF page (see the parser). `key` is its storage object name under
@@ -34,6 +38,8 @@ const imageSchema = new mongoose.Schema({
   w: { type: Number, default: 0 },
   h: { type: Number, default: 0 },
   at: { type: Number, default: 0 },
+  part: { type: String, enum: ['peripheral'] },   // a map of the peripheral knowledge box, shown there
+  caption: { type: String },
 }, { _id: false });
 
 export const SOURCES = ['forum', 'partB', 'vision'];
@@ -42,6 +48,7 @@ const economyTopicSchema = new mongoose.Schema({
   themeKey: { type: String, required: true, index: true },
   source: { type: String, enum: SOURCES, required: true },
   sourceTheme: { type: String, default: '' },
+  section: { type: String, default: '' },          // sub-theme inside the theme ("1.1 Universe and Solar System"), Geography
   number: { type: Number, default: null },
   title: { type: String, required: true },
   order: { type: Number, default: 0 },             // position in the PDF; sorts topics within a theme
